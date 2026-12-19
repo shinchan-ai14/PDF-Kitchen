@@ -26,10 +26,10 @@ export function UndoSnackbar({ action, onDismiss, durationMs = 6000 }: UndoSnack
   return (
     <div
       role="status"
+      className="pk-snackbar"
       style={{
         position: 'fixed',
         left: '50%',
-        bottom: 24,
         transform: 'translateX(-50%)',
         animation: 'pk-snackbar-in 200ms ease',
         background: 'var(--pk-snackbar-bg)',

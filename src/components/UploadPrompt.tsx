@@ -20,7 +20,7 @@ export function UploadPrompt({ isLoading, error, inputRef, onFile }: UploadPromp
   }
 
   return (
-    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px' }}>
+    <div className="pk-upload-wrap" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px' }}>
       <input
         ref={inputRef}
         type="file"
@@ -33,7 +33,7 @@ export function UploadPrompt({ isLoading, error, inputRef, onFile }: UploadPromp
         }}
       />
       <div
-        className={isLoading ? undefined : 'pk-dropzone'}
+        className={isLoading ? 'pk-upload-card' : 'pk-upload-card pk-dropzone'}
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);

@@ -73,7 +73,7 @@ export function ImageThumbnailCard({ image, index, isFirst, isLast, onRemove, on
       </div>
       <button
         type="button"
-        className="pk-btn"
+        className="pk-btn pk-card-remove"
         aria-label={`Remove ${image.name}`}
         title={`Remove ${image.name}`}
         onClick={() => onRemove(image.id)}
@@ -120,10 +120,10 @@ export function ImageThumbnailCard({ image, index, isFirst, isLast, onRemove, on
         >
           {image.name}
         </span>
-        <button type="button" className="pk-btn" aria-label="Move earlier" title="Move earlier" disabled={isFirst} onClick={() => onMove(index, -1)} style={iconButtonStyle(isFirst)}>
+        <button type="button" className="pk-btn pk-card-move" aria-label="Move earlier" title="Move earlier" disabled={isFirst} onClick={() => onMove(index, -1)} style={iconButtonStyle(isFirst)}>
           <ArrowUpIcon size={12} />
         </button>
-        <button type="button" className="pk-btn" aria-label="Move later" title="Move later" disabled={isLast} onClick={() => onMove(index, 1)} style={iconButtonStyle(isLast)}>
+        <button type="button" className="pk-btn pk-card-move" aria-label="Move later" title="Move later" disabled={isLast} onClick={() => onMove(index, 1)} style={iconButtonStyle(isLast)}>
           <ArrowDownIcon size={12} />
         </button>
       </div>

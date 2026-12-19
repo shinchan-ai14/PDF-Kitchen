@@ -17,6 +17,7 @@ export function ResizeHandles({ overlay, onResizeStart, onDelete }: ResizeHandle
       {HANDLES.map((handle) => (
         <div
           key={handle}
+          className="pk-resize-handle"
           onPointerDown={(e) => onResizeStart(e, overlay, handle)}
           style={{
             position: 'absolute',
@@ -27,6 +28,7 @@ export function ResizeHandles({ overlay, onResizeStart, onDelete }: ResizeHandle
             border: '2px solid var(--pk-primary)',
             boxShadow: '0 2px 6px rgba(27,32,58,0.28)',
             cursor: `${handle}-resize`,
+            touchAction: 'none',
             top: handle.includes('n') ? -6 : undefined,
             bottom: handle.includes('s') ? -6 : undefined,
             left: handle.includes('w') ? -6 : undefined,
@@ -36,7 +38,7 @@ export function ResizeHandles({ overlay, onResizeStart, onDelete }: ResizeHandle
       ))}
       <button
         type="button"
-        className="pk-btn"
+        className="pk-btn pk-overlay-delete"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();

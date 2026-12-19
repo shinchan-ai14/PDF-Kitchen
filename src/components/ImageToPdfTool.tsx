@@ -166,7 +166,7 @@ export function ImageToPdfTool() {
   const isCreateDisabled = images.length === 0 || isBuilding;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22, padding: '32px 24px 40px', maxWidth: 1000, margin: '0 auto', width: '100%' }}>
+    <div className="pk-img-page" style={{ display: 'flex', flexDirection: 'column', gap: 22, padding: '32px 24px 40px', maxWidth: 1000, margin: '0 auto', width: '100%' }}>
       <input
         ref={fileInputRef}
         type="file"
@@ -180,7 +180,7 @@ export function ImageToPdfTool() {
       />
 
       <div
-        className="pk-dropzone"
+        className="pk-dropzone pk-img-dropzone"
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -273,13 +273,9 @@ export function ImageToPdfTool() {
             </span>
           </div>
           <div
+            className="pk-img-grid"
             role="list"
             aria-label="Photos to combine, in page order"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-              gap: 16,
-            }}
           >
             {images.map((img, index) => (
               <ImageThumbnailCard
@@ -303,19 +299,7 @@ export function ImageToPdfTool() {
         </section>
       )}
 
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 18,
-          alignItems: 'flex-end',
-          backgroundColor: 'var(--pk-surface)',
-          border: '1px solid var(--pk-border)',
-          borderRadius: 16,
-          padding: '18px 20px',
-          boxShadow: 'var(--pk-shadow-sm)',
-        }}
-      >
+      <div className="pk-img-actions">
         <label style={fieldLabelStyle}>
           Page size
           <select
@@ -345,7 +329,7 @@ export function ImageToPdfTool() {
           </label>
         )}
 
-        <label style={{ ...fieldLabelStyle, flex: '1 1 200px' }}>
+        <label className="pk-img-filename-label" style={{ ...fieldLabelStyle, flex: '1 1 200px' }}>
           File name
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <input
@@ -373,7 +357,7 @@ export function ImageToPdfTool() {
 
         <button
           type="button"
-          className="pk-btn pk-btn-primary"
+          className="pk-btn pk-btn-primary pk-img-create-btn"
           onClick={handleCreatePdf}
           disabled={isCreateDisabled}
           style={{

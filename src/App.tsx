@@ -29,17 +29,13 @@ export const App = () => {
       }}
     >
       <header
+        className="pk-header"
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '12px 24px',
           backgroundColor: 'var(--pk-surface-glass)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
           borderBottom: '1px solid var(--pk-border)',
           boxShadow: 'var(--pk-shadow-sm)',
-          flexWrap: 'wrap',
           position: 'sticky',
           top: 0,
           zIndex: 20,
@@ -67,30 +63,22 @@ export const App = () => {
             >
               PDF Kitchen
             </h1>
-            <div style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--pk-text-muted)', letterSpacing: '0.02em' }}>
+            <div className="pk-header-subtitle" style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--pk-text-muted)', letterSpacing: '0.02em' }}>
               Private browser PDF studio
             </div>
           </div>
         </div>
         <nav
+          className="pk-header-nav"
           role="tablist"
           aria-label="PDF Kitchen tools"
-          style={{
-            display: 'flex',
-            gap: 3,
-            marginLeft: 'auto',
-            backgroundColor: 'var(--pk-tab-track)',
-            padding: 4,
-            borderRadius: 11,
-            border: '1px solid var(--pk-divider)',
-          }}
         >
           <TabButton id="build" label={TAB_LABELS.build} active={tab === 'build'} onClick={() => setTab('build')} />
           <TabButton id="edit" label={TAB_LABELS.edit} active={tab === 'edit'} onClick={() => setTab('edit')} />
         </nav>
         <button
           type="button"
-          className="pk-btn"
+          className="pk-btn pk-theme-btn"
           onClick={toggleTheme}
           title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}

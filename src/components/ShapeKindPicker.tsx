@@ -23,7 +23,7 @@ export function ShapeKindPicker({ value, onChange }: ShapeKindPickerProps) {
           <button
             key={kind}
             type="button"
-            className="pk-btn"
+            className="pk-btn pk-shape-btn"
             aria-label={label}
             aria-pressed={active}
             title={label}

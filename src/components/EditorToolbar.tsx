@@ -51,6 +51,7 @@ const toolButtonStyle = (active: boolean): React.CSSProperties => ({
   fontSize: 13,
   fontWeight: 600,
   cursor: 'pointer',
+  whiteSpace: 'nowrap',
   boxShadow: active ? '0 2px 8px var(--pk-accent-ring)' : 'none',
 });
 
@@ -71,24 +72,13 @@ export function EditorToolbar({
   onUndo,
 }: EditorToolbarProps) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 12,
-        padding: '9px 18px',
-        borderBottom: '1px solid var(--pk-border)',
-        backgroundColor: 'var(--pk-toolbar-bg)',
-      }}
-    >
+    <div className="pk-toolbar">
       <div
+        className="pk-toolbar-group"
         role="group"
         aria-label="Editing tools"
         style={{
-          display: 'flex',
           gap: 3,
-          flexWrap: 'wrap',
           padding: 3,
           borderRadius: 10,
           backgroundColor: 'var(--pk-tab-track)',
@@ -108,9 +98,9 @@ export function EditorToolbar({
         </button>
       </div>
 
-      <div aria-hidden="true" style={DIVIDER_STYLE} />
+      <div aria-hidden="true" style={{ ...DIVIDER_STYLE, flexShrink: 0 }} />
 
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div className="pk-toolbar-group">
         <button type="button" className="pk-btn" onClick={onInsertPage} style={flatIconButtonStyle}>
           <InsertPageIcon size={15} /> Insert page
         </button>
@@ -129,8 +119,8 @@ export function EditorToolbar({
 
       {tool === 'shape' && (
         <>
-          <div aria-hidden="true" style={DIVIDER_STYLE} />
-          <div className="pk-panel-in" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div aria-hidden="true" style={{ ...DIVIDER_STYLE, flexShrink: 0 }} />
+          <div className="pk-panel-in pk-toolbar-group" style={{ gap: 12 }}>
             <ShapeKindPicker value={shapeKind} onChange={onShapeKindChange} />
             <ColorSwatchRow color={shapeColor} onChange={onShapeColorChange} label="Color" />
           </div>
@@ -139,13 +129,13 @@ export function EditorToolbar({
 
       {selectedOverlay && selectedOverlay.type === 'text' && (
         <>
-          <div aria-hidden="true" style={DIVIDER_STYLE} />
+          <div aria-hidden="true" style={{ ...DIVIDER_STYLE, flexShrink: 0 }} />
           <TextOverlayControls overlay={selectedOverlay} onUpdate={onUpdateSelected} />
         </>
       )}
 
       {selectedOverlay && (
-        <div role="group" aria-label="Selected element" className="pk-panel-in" style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+        <div role="group" aria-label="Selected element" className="pk-panel-in pk-toolbar-group pk-toolbar-selected-actions" style={{ marginLeft: 'auto' }}>
           <button type="button" className="pk-btn" aria-label="Bring to front" title="Bring to front" onClick={onBringToFront} style={flatIconButtonStyle}>
             <LayerFrontIcon size={15} />
           </button>
@@ -181,7 +171,7 @@ function TextOverlayControls({ overlay, onUpdate }: { overlay: TextOverlay; onUp
   }, [overlay.id, overlay.fontSize]);
 
   return (
-    <div role="group" aria-label="Text properties" className="pk-panel-in" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <div role="group" aria-label="Text properties" className="pk-panel-in pk-toolbar-group" style={{ gap: 8 }}>
       <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--pk-text-secondary)' }}>
         Size
         <input
@@ -272,4 +262,5 @@ const flatIconButtonStyle: React.CSSProperties = {
   fontSize: 12.5,
   fontWeight: 600,
   cursor: 'pointer',
+  whiteSpace: 'nowrap',
 };

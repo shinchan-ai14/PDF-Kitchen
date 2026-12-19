@@ -11,21 +11,9 @@ interface PageThumbnailListProps {
 
 export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: PageThumbnailListProps) {
   return (
-    <aside
-      aria-label="Pages"
-      style={{
-        width: 168,
-        flexShrink: 0,
-        borderRight: '1px solid var(--pk-border)',
-        backgroundColor: 'var(--pk-surface-subtle)',
-        overflowY: 'auto',
-        padding: 14,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-      }}
-    >
+    <aside aria-label="Pages" className="pk-thumb-rail">
       <div
+        className="pk-thumb-header"
         style={{
           fontSize: 11,
           fontWeight: 700,
@@ -42,7 +30,7 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
         return (
           <div
             key={page.id}
-            className="pk-card"
+            className="pk-card pk-thumb-card"
             onClick={() => onSelect(page.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -99,7 +87,7 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
             {pages.length > 1 && (
               <button
                 type="button"
-                className="pk-btn"
+                className="pk-btn pk-thumb-delete"
                 aria-label={`Remove page ${page.pageNumber}`}
                 title={`Remove page ${page.pageNumber}`}
                 onClick={(e) => {

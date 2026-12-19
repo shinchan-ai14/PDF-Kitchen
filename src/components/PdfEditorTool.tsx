@@ -346,22 +346,12 @@ export function PdfEditorTool() {
           e.target.value = '';
         }}
       />
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          padding: '10px 18px',
-          backgroundColor: 'var(--pk-surface)',
-          borderBottom: '1px solid var(--pk-border)',
-          flexWrap: 'wrap',
-        }}
-      >
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--pk-text-secondary)' }}>
+      <div className="pk-doc-bar">
+        <label className="pk-doc-filename-label" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--pk-text-secondary)' }}>
           File name
-          <div style={{ display: 'flex', alignItems: 'center' }}>
+          <div className="pk-doc-filename-wrap" style={{ display: 'flex', alignItems: 'center' }}>
             <input
-              className="pk-input"
+              className="pk-input pk-doc-filename-input"
               value={filename}
               onChange={(e) => setFilename(e.target.value)}
               style={{
@@ -391,7 +381,7 @@ export function PdfEditorTool() {
             </span>
           </div>
         </label>
-        <button type="button" className="pk-btn" onClick={() => pdfInputRef.current?.click()} style={secondaryButtonStyle}>
+        <button type="button" className="pk-btn pk-doc-open-btn" onClick={() => pdfInputRef.current?.click()} style={secondaryButtonStyle}>
           Open another PDF
         </button>
         <input
@@ -405,12 +395,12 @@ export function PdfEditorTool() {
             e.target.value = '';
           }}
         />
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--pk-text-muted)', marginLeft: 'auto' }}>
+        <span className="pk-doc-page-indicator" style={{ fontSize: 12, fontWeight: 600, color: 'var(--pk-text-muted)', marginLeft: 'auto' }}>
           Page {currentPage?.pageNumber ?? 1} of {pages.length}
         </span>
         <button
           type="button"
-          className="pk-btn pk-btn-primary"
+          className="pk-btn pk-btn-primary pk-doc-export-btn"
           onClick={handleExport}
           disabled={isExporting}
           style={primaryButtonStyle}
@@ -469,9 +459,9 @@ export function PdfEditorTool() {
         onUndo={runUndo}
       />
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+      <div className="pk-editor-body">
         <PageThumbnailList pages={pages} currentPageId={currentPage?.id ?? ''} onSelect={setCurrentPageId} onDelete={deletePage} />
-        <div className="pk-canvas-bg" style={{ flex: 1, overflow: 'auto', padding: '32px 24px', display: 'flex', justifyContent: 'center' }}>
+        <div className="pk-canvas-bg pk-editor-canvas-wrap">
           {currentPage && (
             <div style={{ width: '100%', maxWidth: 780 }}>
               <PageCanvasEditor

@@ -381,6 +381,7 @@ export function PageCanvasEditor({
         overflow: 'hidden',
         cursor,
         userSelect: 'none',
+        touchAction: tool === 'shape' ? 'none' : undefined,
       }}
     >
       <img src={page.baseImage} alt={`Page ${page.pageNumber}`} draggable={false} style={{ width: '100%', height: '100%', display: 'block', pointerEvents: 'none' }} />
@@ -396,6 +397,7 @@ export function PageCanvasEditor({
           height: `${(overlay.height / page.rasterHeight) * 100}%`,
           outline: isSelected ? '1.5px solid var(--pk-primary)' : tool === 'select' ? '1px dashed transparent' : 'none',
           cursor: tool === 'select' ? 'move' : undefined,
+          touchAction: tool === 'select' && editingOverlayId !== overlay.id ? 'none' : undefined,
         };
         const overlayA11yProps = {
           tabIndex: 0,
@@ -451,6 +453,7 @@ export function PageCanvasEditor({
             {editingOverlayId === overlay.id ? (
               <textarea
                 autoFocus
+                className="pk-canvas-textarea"
                 aria-label="Edit text"
                 defaultValue={overlay.text}
                 onChange={(e) => {

@@ -10,7 +10,7 @@ interface ColorSwatchRowProps {
 
 export function ColorSwatchRow({ color, onChange, label }: ColorSwatchRowProps) {
   return (
-    <div role="group" aria-label={label || 'Color'} style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+    <div role="group" aria-label={label || 'Color'} style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
       {label && (
         <span aria-hidden="true" style={{ fontSize: 12, fontWeight: 600, color: 'var(--pk-text-secondary)', marginRight: 2 }}>
           {label}
@@ -21,6 +21,7 @@ export function ColorSwatchRow({ color, onChange, label }: ColorSwatchRowProps) 
       ))}
       <input
         type="color"
+        className="pk-color-input"
         aria-label="Custom color"
         title="Custom color"
         value={color}
@@ -43,7 +44,7 @@ function ColorSwatch({ color, active, onClick }: { color: string; active: boolea
   return (
     <button
       type="button"
-      className="pk-btn"
+      className="pk-btn pk-color-swatch"
       aria-label={`Use ${color}`}
       aria-pressed={active}
       onClick={onClick}
