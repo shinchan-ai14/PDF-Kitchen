@@ -16,17 +16,13 @@ export const App = () => {
   const [tab, setTab] = useState<Tab>('build');
   const isDark = theme === 'dark';
 
-  const bgColor = isDark ? 'var(--pk-bg)' : '#eef1fb';
-  const textColor = isDark ? 'var(--pk-text)' : '#1e2340';
-  const borderColor = isDark ? 'var(--pk-border)' : '#dde3f5';
-  const surfaceColor = isDark ? 'var(--pk-surface)' : '#ffffff';
-
   return (
     <div
       style={{
         minHeight: '100vh',
-        backgroundColor: bgColor,
-        color: textColor,
+        backgroundColor: 'var(--pk-bg)',
+        backgroundImage: 'var(--pk-hero-glow)',
+        color: 'var(--pk-text)',
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
         display: 'flex',
         flexDirection: 'column',
@@ -36,46 +32,57 @@ export const App = () => {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 8,
-          padding: '16px 24px',
-          backgroundColor: surfaceColor,
-          borderBottom: `1px solid ${borderColor}`,
-          boxShadow: isDark ? '0 2px 10px rgba(0,0,0,0.35)' : '0 2px 10px rgba(30,35,64,0.05)',
+          gap: 10,
+          padding: '12px 24px',
+          backgroundColor: 'var(--pk-surface-glass)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          borderBottom: '1px solid var(--pk-border)',
+          boxShadow: 'var(--pk-shadow-sm)',
           flexWrap: 'wrap',
           position: 'sticky',
           top: 0,
-          zIndex: 10,
+          zIndex: 20,
         }}
       >
-        <img
-          src="/favicon.png"
-          alt="PDF Kitchen logo"
-          width={30}
-          height={30}
-          style={{ borderRadius: 8, flexShrink: 0, boxShadow: '0 2px 8px rgba(109,91,255,0.35)' }}
-        />
-        <h1
-          className="pk-title-gradient"
-          style={{
-            fontFamily: 'Georgia, "Times New Roman", serif',
-            fontSize: 21,
-            fontWeight: 700,
-            margin: 0,
-            marginLeft: 10,
-          }}
-        >
-          PDF Kitchen
-        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <img
+            src="/favicon.png"
+            alt="PDF Kitchen logo"
+            width={32}
+            height={32}
+            style={{ borderRadius: 9, flexShrink: 0, boxShadow: '0 3px 10px rgba(99,85,255,0.32)' }}
+          />
+          <div>
+            <h1
+              className="pk-title-gradient"
+              style={{
+                fontFamily: 'Georgia, "Times New Roman", serif',
+                fontSize: 20,
+                fontWeight: 700,
+                margin: 0,
+                lineHeight: 1.1,
+                letterSpacing: '-0.01em',
+              }}
+            >
+              PDF Kitchen
+            </h1>
+            <div style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--pk-text-muted)', letterSpacing: '0.02em' }}>
+              Private browser PDF studio
+            </div>
+          </div>
+        </div>
         <nav
           role="tablist"
           aria-label="PDF Kitchen tools"
           style={{
             display: 'flex',
-            gap: 2,
+            gap: 3,
             marginLeft: 'auto',
-            backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#f3f3ff',
+            backgroundColor: 'var(--pk-tab-track)',
             padding: 4,
-            borderRadius: 10,
+            borderRadius: 11,
+            border: '1px solid var(--pk-divider)',
           }}
         >
           <TabButton id="build" label={TAB_LABELS.build} active={tab === 'build'} onClick={() => setTab('build')} />
@@ -85,19 +92,22 @@ export const App = () => {
           type="button"
           className="pk-btn"
           onClick={toggleTheme}
+          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           style={{
-            padding: '8px 10px',
-            border: `1px solid ${borderColor}`,
-            borderRadius: 8,
-            background: 'none',
-            color: textColor,
+            width: 36,
+            height: 36,
+            border: '1px solid var(--pk-border)',
+            borderRadius: 10,
+            backgroundColor: 'var(--pk-surface)',
+            color: 'var(--pk-text-secondary)',
             cursor: 'pointer',
-            fontSize: 14,
             display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          {isDark ? <SunIcon size={14} /> : <MoonIcon size={14} />}
+          {isDark ? <SunIcon size={16} /> : <MoonIcon size={16} />}
         </button>
       </header>
 
@@ -124,14 +134,14 @@ function TabButton({ id, label, active, onClick }: { id: Tab; label: string; act
       aria-controls={`${id}-panel`}
       onClick={onClick}
       style={{
-        padding: '8px 16px',
+        padding: '7px 16px',
         border: 'none',
-        borderRadius: 7,
-        backgroundColor: active ? '#ffffff' : 'transparent',
-        boxShadow: active ? '0 2px 6px rgba(30,35,64,0.12)' : 'none',
-        fontSize: 13.5,
+        borderRadius: 8,
+        backgroundColor: active ? 'var(--pk-tab-active-bg)' : 'transparent',
+        boxShadow: active ? 'var(--pk-tab-active-shadow)' : 'none',
+        fontSize: 13,
         fontWeight: 600,
-        color: active ? '#5a46e0' : '#5b6485',
+        color: active ? 'var(--pk-primary-text)' : 'var(--pk-text-secondary)',
         cursor: 'pointer',
         transition: 'background-color 140ms ease, box-shadow 140ms ease, color 140ms ease',
       }}

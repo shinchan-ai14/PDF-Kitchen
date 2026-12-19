@@ -15,22 +15,23 @@ interface ImageThumbnailCardProps {
 
 function iconButtonStyle(disabled: boolean): React.CSSProperties {
   return {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     border: 'none',
     background: 'none',
-    color: disabled ? '#c3cdf0' : '#5b6485',
+    color: disabled ? 'var(--pk-border-hover)' : 'var(--pk-text-secondary)',
     cursor: disabled ? 'default' : 'pointer',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 5,
+    borderRadius: 6,
   };
 }
 
 export function ImageThumbnailCard({ image, index, isFirst, isLast, onRemove, onMove, onDragStart, onDropOn }: ImageThumbnailCardProps) {
   return (
     <div
+      role="listitem"
       className="pk-card"
       draggable
       onDragStart={onDragStart}
@@ -40,27 +41,28 @@ export function ImageThumbnailCard({ image, index, isFirst, isLast, onRemove, on
         onDropOn();
       }}
       style={{
-        backgroundColor: '#fff',
-        border: '1px solid #dde3f5',
-        borderRadius: 12,
+        backgroundColor: 'var(--pk-surface)',
+        border: '1px solid var(--pk-border)',
+        borderRadius: 13,
         overflow: 'hidden',
         position: 'relative',
         cursor: 'grab',
-        boxShadow: '0 2px 8px rgba(30,35,64,0.06)',
+        boxShadow: 'var(--pk-shadow-sm)',
       }}
     >
       <div
         style={{
           position: 'absolute',
-          top: 7,
-          left: 7,
-          backgroundColor: 'rgba(30,35,64,0.72)',
-          color: '#fff',
+          top: 8,
+          left: 8,
+          backgroundColor: 'var(--pk-overlay-bg)',
+          backdropFilter: 'blur(4px)',
+          color: 'var(--pk-overlay-text)',
           fontSize: 11,
           fontWeight: 700,
           borderRadius: 999,
-          minWidth: 20,
-          height: 20,
+          minWidth: 22,
+          height: 22,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -73,17 +75,19 @@ export function ImageThumbnailCard({ image, index, isFirst, isLast, onRemove, on
         type="button"
         className="pk-btn"
         aria-label={`Remove ${image.name}`}
+        title={`Remove ${image.name}`}
         onClick={() => onRemove(image.id)}
         style={{
           position: 'absolute',
-          top: 7,
-          right: 7,
+          top: 8,
+          right: 8,
           width: 24,
           height: 24,
           borderRadius: '50%',
           border: 'none',
-          backgroundColor: 'rgba(30,35,64,0.72)',
-          color: '#fff',
+          backgroundColor: 'var(--pk-overlay-bg)',
+          backdropFilter: 'blur(4px)',
+          color: 'var(--pk-overlay-text)',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
@@ -92,15 +96,34 @@ export function ImageThumbnailCard({ image, index, isFirst, isLast, onRemove, on
       >
         <CloseIcon size={12} />
       </button>
-      <img src={image.dataUrl} alt={image.name} style={{ width: '100%', height: 120, objectFit: 'cover', display: 'block' }} />
-      <div style={{ padding: '8px 9px', display: 'flex', alignItems: 'center', gap: 4, borderTop: '1px solid #f0f1fa' }}>
-        <span style={{ fontSize: 11.5, color: '#5b6485', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+      <img src={image.dataUrl} alt={image.name} style={{ width: '100%', height: 126, objectFit: 'cover', display: 'block' }} />
+      <div
+        style={{
+          padding: '8px 9px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 3,
+          borderTop: '1px solid var(--pk-divider)',
+        }}
+      >
+        <span
+          title={image.name}
+          style={{
+            fontSize: 11.5,
+            fontWeight: 500,
+            color: 'var(--pk-text-secondary)',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            flex: 1,
+          }}
+        >
           {image.name}
         </span>
-        <button type="button" className="pk-btn" aria-label="Move earlier" disabled={isFirst} onClick={() => onMove(index, -1)} style={iconButtonStyle(isFirst)}>
+        <button type="button" className="pk-btn" aria-label="Move earlier" title="Move earlier" disabled={isFirst} onClick={() => onMove(index, -1)} style={iconButtonStyle(isFirst)}>
           <ArrowUpIcon size={12} />
         </button>
-        <button type="button" className="pk-btn" aria-label="Move later" disabled={isLast} onClick={() => onMove(index, 1)} style={iconButtonStyle(isLast)}>
+        <button type="button" className="pk-btn" aria-label="Move later" title="Move later" disabled={isLast} onClick={() => onMove(index, 1)} style={iconButtonStyle(isLast)}>
           <ArrowDownIcon size={12} />
         </button>
       </div>

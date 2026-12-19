@@ -9,6 +9,8 @@ interface UploadPromptProps {
   onFile: (file: File) => void;
 }
 
+const FEATURES = ['Runs locally in your browser', 'Text, photos & shapes', 'Multi-step Undo'];
+
 export function UploadPrompt({ isLoading, error, inputRef, onFile }: UploadPromptProps) {
   const [dragOver, setDragOver] = useState(false);
 
@@ -18,7 +20,7 @@ export function UploadPrompt({ isLoading, error, inputRef, onFile }: UploadPromp
   }
 
   return (
-    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px' }}>
       <input
         ref={inputRef}
         type="file"
@@ -31,6 +33,7 @@ export function UploadPrompt({ isLoading, error, inputRef, onFile }: UploadPromp
         }}
       />
       <div
+        className={isLoading ? undefined : 'pk-dropzone'}
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -62,45 +65,83 @@ export function UploadPrompt({ isLoading, error, inputRef, onFile }: UploadPromp
         aria-disabled={isLoading}
         aria-label="Drop a PDF here, or activate to choose a file. Up to 40 MB, 60 pages."
         style={{
-          border: `2px dashed ${dragOver ? '#6d5bff' : '#c3cdf0'}`,
-          borderRadius: 16,
-          padding: '56px 44px',
+          border: `2px dashed ${dragOver ? 'var(--pk-primary)' : 'var(--pk-border-hover)'}`,
+          borderRadius: 20,
+          padding: '54px 42px',
           textAlign: 'center',
           cursor: isLoading ? 'default' : 'pointer',
-          backgroundColor: dragOver ? '#eef0ff' : '#fff',
-          color: '#5b6485',
-          maxWidth: 440,
+          backgroundColor: dragOver ? 'var(--pk-primary-soft)' : 'var(--pk-surface)',
+          color: 'var(--pk-text-secondary)',
+          maxWidth: 480,
           width: '100%',
-          boxShadow: dragOver ? '0 14px 30px rgba(109,91,255,0.2)' : '0 8px 24px rgba(30,35,64,0.07)',
+          boxShadow: dragOver ? '0 16px 36px var(--pk-accent-ring)' : 'var(--pk-shadow-md)',
           transition: 'background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease',
-          transform: dragOver ? 'scale(1.01)' : 'scale(1)',
+          transform: dragOver ? 'scale(1.015)' : 'scale(1)',
         }}
       >
         {isLoading ? (
-          <div role="status" style={{ fontWeight: 600, color: '#1e2340' }}>Opening PDF…</div>
+          <div role="status" style={{ padding: '12px 0' }}>
+            <div className="pk-spinner" aria-hidden="true" />
+            <div style={{ fontWeight: 700, color: 'var(--pk-text)', fontSize: 16 }}>Opening PDF…</div>
+            <div style={{ fontSize: 12.5, color: 'var(--pk-text-muted)', marginTop: 4 }}>Rendering pages locally in your browser</div>
+          </div>
         ) : (
           <>
             <div
               aria-hidden="true"
               style={{
-                width: 64,
-                height: 64,
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, #eef0ff 0%, #e6f8fa 100%)',
+                width: 68,
+                height: 68,
+                borderRadius: 18,
+                background: 'var(--pk-icon-tile-bg)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                margin: '0 auto 16px',
+                margin: '0 auto 18px',
+                boxShadow: 'inset 0 0 0 1px var(--pk-border)',
               }}
             >
-              <PdfFileIcon size={28} style={{ color: '#6d5bff' }} />
+              <PdfFileIcon size={30} style={{ color: 'var(--pk-primary)' }} />
             </div>
-            <div style={{ fontWeight: 700, color: '#1e2340', fontSize: 16 }}>Drop a PDF here, or click to open</div>
-            <div style={{ fontSize: 13, marginTop: 5 }}>Up to 40 MB, 60 pages</div>
+            <div style={{ fontWeight: 700, color: 'var(--pk-text)', fontSize: 18, letterSpacing: '-0.01em' }}>
+              Drop a PDF here, or click to open
+            </div>
+            <div style={{ fontSize: 13.5, marginTop: 6, color: 'var(--pk-text-secondary)' }}>
+              Up to 40 MB &middot; 60 pages
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 22 }}>
+              {FEATURES.map((label) => (
+                <span
+                  key={label}
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    padding: '5px 10px',
+                    borderRadius: 999,
+                    backgroundColor: 'var(--pk-pill-bg)',
+                    color: 'var(--pk-pill-text)',
+                    border: '1px solid var(--pk-divider)',
+                  }}
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
           </>
         )}
         {error && (
-          <div role="alert" style={{ marginTop: 16, color: '#b42334', fontSize: 13 }}>
+          <div
+            role="alert"
+            style={{
+              marginTop: 18,
+              padding: '9px 12px',
+              borderRadius: 10,
+              backgroundColor: 'var(--pk-error-bg)',
+              border: '1px solid var(--pk-error-border)',
+              color: 'var(--pk-error-text)',
+              fontSize: 13,
+            }}
+          >
             {error}
           </div>
         )}

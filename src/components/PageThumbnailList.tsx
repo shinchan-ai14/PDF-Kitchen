@@ -11,12 +11,13 @@ interface PageThumbnailListProps {
 
 export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: PageThumbnailListProps) {
   return (
-    <div
+    <aside
+      aria-label="Pages"
       style={{
-        width: 156,
+        width: 168,
         flexShrink: 0,
-        borderRight: '1px solid #dde3f5',
-        backgroundColor: '#fafbff',
+        borderRight: '1px solid var(--pk-border)',
+        backgroundColor: 'var(--pk-surface-subtle)',
         overflowY: 'auto',
         padding: 14,
         display: 'flex',
@@ -24,6 +25,18 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
         gap: 12,
       }}
     >
+      <div
+        style={{
+          fontSize: 11,
+          fontWeight: 700,
+          textTransform: 'uppercase',
+          letterSpacing: '0.06em',
+          color: 'var(--pk-text-muted)',
+          padding: '0 2px',
+        }}
+      >
+        Pages ({pages.length})
+      </div>
       {pages.map((page) => {
         const isActive = page.id === currentPageId;
         return (
@@ -31,16 +44,24 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
             key={page.id}
             className="pk-card"
             onClick={() => onSelect(page.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelect(page.id);
+              }
+            }}
             role="button"
             tabIndex={0}
+            aria-current={isActive ? 'page' : undefined}
+            aria-label={`Page ${page.pageNumber}${page.overlays.length ? `, ${page.overlays.length} edit${page.overlays.length === 1 ? '' : 's'}` : ''}`}
             style={{
               position: 'relative',
-              border: isActive ? '2px solid #6d5bff' : '1px solid #dde3f5',
-              borderRadius: 9,
+              border: isActive ? '2px solid var(--pk-primary)' : '1px solid var(--pk-border)',
+              borderRadius: 10,
               overflow: 'hidden',
               cursor: 'pointer',
               backgroundColor: '#fff',
-              boxShadow: isActive ? '0 6px 16px rgba(109,91,255,0.25)' : '0 2px 6px rgba(30,35,64,0.06)',
+              boxShadow: isActive ? '0 0 0 3px var(--pk-accent-ring), var(--pk-shadow-sm)' : 'var(--pk-shadow-sm)',
             }}
           >
             <img src={page.baseImage} alt={`Page ${page.pageNumber} thumbnail`} style={{ width: '100%', display: 'block' }} />
@@ -50,36 +71,51 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
                 bottom: 0,
                 left: 0,
                 right: 0,
-                backgroundColor: 'rgba(30,35,64,0.7)',
-                color: '#fff',
+                backgroundColor: 'var(--pk-overlay-bg)',
+                backdropFilter: 'blur(4px)',
+                color: 'var(--pk-overlay-text)',
                 fontSize: 11,
-                padding: '3px 7px',
+                fontWeight: 600,
+                padding: '4px 8px',
                 display: 'flex',
                 justifyContent: 'space-between',
+                alignItems: 'center',
               }}
             >
               <span>Page {page.pageNumber}</span>
-              {page.overlays.length > 0 && <span>{page.overlays.length} edit{page.overlays.length === 1 ? '' : 's'}</span>}
+              {page.overlays.length > 0 && (
+                <span
+                  style={{
+                    fontSize: 10,
+                    padding: '1px 5px',
+                    borderRadius: 999,
+                    backgroundColor: 'rgba(255,255,255,0.2)',
+                  }}
+                >
+                  {page.overlays.length}
+                </span>
+              )}
             </div>
             {pages.length > 1 && (
               <button
                 type="button"
                 className="pk-btn"
                 aria-label={`Remove page ${page.pageNumber}`}
+                title={`Remove page ${page.pageNumber}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete(page.id);
                 }}
                 style={{
                   position: 'absolute',
-                  top: 5,
-                  right: 5,
-                  width: 19,
-                  height: 19,
+                  top: 6,
+                  right: 6,
+                  width: 20,
+                  height: 20,
                   borderRadius: '50%',
                   border: 'none',
-                  backgroundColor: 'rgba(30,35,64,0.7)',
-                  color: '#fff',
+                  backgroundColor: 'var(--pk-overlay-bg)',
+                  color: 'var(--pk-overlay-text)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -92,6 +128,6 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
           </div>
         );
       })}
-    </div>
+    </aside>
   );
 }

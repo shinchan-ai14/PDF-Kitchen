@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { EditorPage, Overlay, OverlayPatch, PageRect, ShapeKind, ToolId } from '../types/editor';
 import { type Handle, ResizeHandles } from './ResizeHandles';
 import { ShapeVisual } from './ShapeVisual';
-import { sanitizeOverlayRect, clampFinite } from '../lib/validation';
+import { sanitizeOverlayRect } from '../lib/validation';
 
 interface PageCanvasEditorProps {
   page: EditorPage;
@@ -21,14 +21,13 @@ interface PageCanvasEditorProps {
   onAddTextAt: (x: number, y: number) => void;
   onRequestImageAt: (x: number, y: number) => void;
   onAddShape: (rect: PageRect) => void;
-  onUpdateOverlay: (id: string, patch: OverlayPatch) => void;
+  onUpdateOverlay: (id: string, patch: OverlayPatch, options?: { skipHistory?: boolean }) => void;
+  onRecordHistory: () => void;
   onDeleteOverlay: (id: string) => void;
   onCommitTextEdit: (id: string, text: string) => void;
 }
 
 const MIN_SIZE = 16;
-const MIN_FONT_SIZE = 8;
-const MAX_FONT_SIZE = 160;
 export const DEFAULT_TEXT_WIDTH = 420;
 export const DEFAULT_TEXT_HEIGHT = 110;
 export const DEFAULT_TEXT_FONT_SIZE = 32;
@@ -60,6 +59,7 @@ export function PageCanvasEditor({
   onRequestImageAt,
   onAddShape,
   onUpdateOverlay,
+  onRecordHistory,
   onDeleteOverlay,
   onCommitTextEdit,
 }: PageCanvasEditorProps) {
@@ -181,6 +181,7 @@ export function PageCanvasEditor({
     const startX = overlay.x;
     const startY = overlay.y;
     let moved = false;
+    let historyRecorded = false;
 
     function getScale() {
       const container = containerRef.current;
@@ -196,6 +197,10 @@ export function PageCanvasEditor({
     function onMove(ev: PointerEvent) {
       const scale = getScale();
       if (!scale) return;
+      if (!historyRecorded) {
+        onRecordHistory();
+        historyRecorded = true;
+      }
       moved = true;
       const dx = (ev.clientX - startClientX) * scale.scaleX;
       const dy = (ev.clientY - startClientY) * scale.scaleY;
@@ -207,7 +212,7 @@ export function PageCanvasEditor({
         page.rasterWidth,
         page.rasterHeight,
       );
-      onUpdateOverlay(overlay.id, { x: clamped.x, y: clamped.y });
+      onUpdateOverlay(overlay.id, { x: clamped.x, y: clamped.y }, { skipHistory: true });
     }
     function onUp() {
       target.removeEventListener('pointermove', onMove);
@@ -266,6 +271,7 @@ export function PageCanvasEditor({
     const startClientY = e.clientY;
     const start = { x: overlay.x, y: overlay.y, width: overlay.width, height: overlay.height };
     const startFontSize = overlay.type === 'text' ? overlay.fontSize : null;
+    let historyRecorded = false;
 
     function getScale() {
       const container = containerRef.current;
@@ -281,6 +287,10 @@ export function PageCanvasEditor({
     function onMove(ev: PointerEvent) {
       const scale = getScale();
       if (!scale) return;
+      if (!historyRecorded) {
+        onRecordHistory();
+        historyRecorded = true;
+      }
       const dx = (ev.clientX - startClientX) * scale.scaleX;
       const dy = (ev.clientY - startClientY) * scale.scaleY;
 
@@ -322,14 +332,15 @@ export function PageCanvasEditor({
 
       const clamped = sanitizeOverlayRect(newX, newY, newWidth, newHeight, page.rasterWidth, page.rasterHeight);
 
-      // Text visibly grows/shrinks with its box, so resizing actually resizes the text.
+      // Text visibly grows/shrinks with its box, with no artificial min/max font cap.
       if (overlay.type === 'text' && startFontSize !== null && start.height > 0) {
         const fontScale = clamped.height / start.height;
-        const nextFontSize = clampFinite(startFontSize * fontScale, MIN_FONT_SIZE, MAX_FONT_SIZE, startFontSize);
-        onUpdateOverlay(overlay.id, { ...clamped, fontSize: nextFontSize });
+        const candidate = startFontSize * fontScale;
+        const nextFontSize = Number.isFinite(candidate) && candidate > 0 ? candidate : startFontSize;
+        onUpdateOverlay(overlay.id, { ...clamped, fontSize: nextFontSize }, { skipHistory: true });
         return;
       }
-      onUpdateOverlay(overlay.id, clamped);
+      onUpdateOverlay(overlay.id, clamped, { skipHistory: true });
     }
     function onUp() {
       target.removeEventListener('pointermove', onMove);
@@ -364,7 +375,8 @@ export function PageCanvasEditor({
         width: '100%',
         aspectRatio: `${page.rasterWidth} / ${page.rasterHeight}`,
         backgroundColor: '#fff',
-        boxShadow: '0 10px 32px rgba(30,35,64,0.16)',
+        borderRadius: 4,
+        boxShadow: 'var(--pk-shadow-lg)',
         overflow: 'hidden',
         cursor,
         userSelect: 'none',
@@ -374,17 +386,20 @@ export function PageCanvasEditor({
 
       {page.overlays.map((overlay) => {
         const isSelected = overlay.id === selectedOverlayId;
+        const selectableClass = tool === 'select' && !isSelected ? 'pk-overlay-selectable' : undefined;
         const positionStyle: React.CSSProperties = {
           position: 'absolute',
           left: `${(overlay.x / page.rasterWidth) * 100}%`,
           top: `${(overlay.y / page.rasterHeight) * 100}%`,
           width: `${(overlay.width / page.rasterWidth) * 100}%`,
           height: `${(overlay.height / page.rasterHeight) * 100}%`,
-          outline: isSelected ? '1.5px solid #6d5bff' : tool === 'select' ? '1px dashed transparent' : 'none',
+          outline: isSelected ? '1.5px solid var(--pk-primary)' : tool === 'select' ? '1px dashed transparent' : 'none',
+          cursor: tool === 'select' ? 'move' : undefined,
         };
         const overlayA11yProps = {
           tabIndex: 0,
           role: 'group' as const,
+          className: selectableClass,
           'aria-label': `${describeOverlay(overlay)}${isSelected ? ' (selected)' : ''}. Use arrow keys to move, Delete to remove.`,
           onFocus: () => onSelectOverlay(overlay.id),
           onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => handleOverlayKeyDown(e, overlay),
@@ -448,15 +463,17 @@ export function PageCanvasEditor({
                   width: '100%',
                   height: '100%',
                   border: 'none',
-                  outline: '1.5px solid #6d5bff',
+                  outline: '1.5px solid var(--pk-primary)',
                   resize: 'none',
-                  background: 'rgba(255,255,255,0.85)',
+                  background: 'rgba(255,255,255,0.9)',
                   color: overlay.color,
                   fontWeight: overlay.fontWeight,
                   fontSize: overlay.fontSize * displayScale,
                   textAlign: overlay.align,
                   fontFamily: 'Arial, Helvetica, sans-serif',
+                  lineHeight: 1.3,
                   padding: 0,
+                  cursor: 'text',
                 }}
               />
             ) : (
@@ -491,7 +508,7 @@ export function PageCanvasEditor({
             top: `${(draftRect.y / page.rasterHeight) * 100}%`,
             width: `${(draftRect.width / page.rasterWidth) * 100}%`,
             height: `${(draftRect.height / page.rasterHeight) * 100}%`,
-            border: '1px dashed #1e2340',
+            border: '1.5px dashed var(--pk-primary)',
           }}
         >
           <ShapeVisual shape={shapeKind} color={shapeColor} opacity={0.75} />

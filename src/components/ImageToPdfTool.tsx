@@ -55,9 +55,16 @@ export function ImageToPdfTool() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const target = e.target as HTMLElement | null;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+          return;
+        }
         e.preventDefault();
-        if (undoAction) undoAction.undo();
+        if (undoAction) {
+          undoAction.undo();
+          setUndoAction(null);
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -159,7 +166,7 @@ export function ImageToPdfTool() {
   const isCreateDisabled = images.length === 0 || isBuilding;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22, padding: '28px 24px', maxWidth: 980, margin: '0 auto', width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22, padding: '32px 24px 40px', maxWidth: 1000, margin: '0 auto', width: '100%' }}>
       <input
         ref={fileInputRef}
         type="file"
@@ -173,6 +180,7 @@ export function ImageToPdfTool() {
       />
 
       <div
+        className="pk-dropzone"
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -202,90 +210,116 @@ export function ImageToPdfTool() {
         tabIndex={0}
         aria-label={`Drop photos here, or activate to choose files. JPG or PNG, up to ${MAX_IMAGES} photos.`}
         style={{
-          border: `2px dashed ${dragOver ? '#6d5bff' : '#c3cdf0'}`,
-          borderRadius: 14,
-          padding: '42px 20px',
+          border: `2px dashed ${dragOver ? 'var(--pk-primary)' : 'var(--pk-border-hover)'}`,
+          borderRadius: 18,
+          padding: images.length > 0 ? '30px 20px' : '52px 20px',
           textAlign: 'center',
           cursor: 'pointer',
-          backgroundColor: dragOver ? '#eef0ff' : '#fff',
-          color: '#5b6485',
-          boxShadow: dragOver ? '0 10px 26px rgba(109,91,255,0.18)' : '0 4px 14px rgba(30,35,64,0.05)',
-          transition: 'background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease',
+          backgroundColor: dragOver ? 'var(--pk-primary-soft)' : 'var(--pk-surface)',
+          color: 'var(--pk-text-secondary)',
+          boxShadow: dragOver ? '0 12px 30px var(--pk-accent-ring)' : 'var(--pk-shadow-md)',
+          transition: 'background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, padding 160ms ease',
           transform: dragOver ? 'scale(1.01)' : 'scale(1)',
         }}
       >
         <div
           aria-hidden="true"
           style={{
-            width: 56,
-            height: 56,
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, #eef0ff 0%, #e6f8fa 100%)',
+            width: 58,
+            height: 58,
+            borderRadius: 16,
+            background: 'var(--pk-icon-tile-bg)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             margin: '0 auto 14px',
+            boxShadow: 'inset 0 0 0 1px var(--pk-border)',
           }}
         >
-          <UploadIcon size={24} style={{ color: '#6d5bff' }} />
+          <UploadIcon size={24} style={{ color: 'var(--pk-primary)' }} />
         </div>
-        <div style={{ fontWeight: 700, color: '#1e2340', fontSize: 16 }}>Drop photos here, or click to add</div>
-        <div style={{ fontSize: 13, marginTop: 5 }}>JPG or PNG, up to {MAX_IMAGES} photos</div>
+        <div style={{ fontWeight: 700, color: 'var(--pk-text)', fontSize: 17, letterSpacing: '-0.01em' }}>
+          {images.length > 0 ? 'Add more photos' : 'Drop photos here, or click to add'}
+        </div>
+        <div style={{ fontSize: 13.5, marginTop: 6, color: 'var(--pk-text-secondary)' }}>
+          JPG or PNG &middot; Up to {MAX_IMAGES} photos &middot; Drag cards below to reorder
+        </div>
       </div>
 
       {error && (
         <div
           role="alert"
-          style={{ backgroundColor: '#fdecee', color: '#b42334', border: '1px solid #f3c4cb', borderRadius: 10, padding: '11px 15px', fontSize: 13.5 }}
+          style={{
+            backgroundColor: 'var(--pk-error-bg)',
+            color: 'var(--pk-error-text)',
+            border: '1px solid var(--pk-error-border)',
+            borderRadius: 12,
+            padding: '11px 16px',
+            fontSize: 13.5,
+          }}
         >
           {error}
         </div>
       )}
 
       {images.length > 0 && (
-        <div
-          role="list"
-          aria-label="Photos to combine, in page order"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-            gap: 16,
-          }}
-        >
-          {images.map((img, index) => (
-            <ImageThumbnailCard
-              key={img.id}
-              image={img}
-              index={index}
-              isFirst={index === 0}
-              isLast={index === images.length - 1}
-              onRemove={removeImage}
-              onMove={moveImage}
-              onDragStart={() => {
-                dragIndexRef.current = index;
-              }}
-              onDropOn={() => {
-                if (dragIndexRef.current !== null) reorderByDrag(dragIndexRef.current, index);
-                dragIndexRef.current = null;
-              }}
-            />
-          ))}
-        </div>
+        <section aria-label="Selected photos" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2px' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--pk-text-secondary)' }}>
+              {images.length} photo{images.length === 1 ? '' : 's'} ready
+            </span>
+            <span style={{ fontSize: 12, color: 'var(--pk-text-muted)' }}>
+              One photo per page
+            </span>
+          </div>
+          <div
+            role="list"
+            aria-label="Photos to combine, in page order"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+              gap: 16,
+            }}
+          >
+            {images.map((img, index) => (
+              <ImageThumbnailCard
+                key={img.id}
+                image={img}
+                index={index}
+                isFirst={index === 0}
+                isLast={index === images.length - 1}
+                onRemove={removeImage}
+                onMove={moveImage}
+                onDragStart={() => {
+                  dragIndexRef.current = index;
+                }}
+                onDropOn={() => {
+                  if (dragIndexRef.current !== null) reorderByDrag(dragIndexRef.current, index);
+                  dragIndexRef.current = null;
+                }}
+              />
+            ))}
+          </div>
+        </section>
       )}
 
       <div
         style={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: 20,
+          gap: 18,
           alignItems: 'flex-end',
-          borderTop: '1px solid #dde3f5',
-          paddingTop: 20,
+          backgroundColor: 'var(--pk-surface)',
+          border: '1px solid var(--pk-border)',
+          borderRadius: 16,
+          padding: '18px 20px',
+          boxShadow: 'var(--pk-shadow-sm)',
         }}
       >
         <label style={fieldLabelStyle}>
           Page size
           <select
+            className="pk-input"
             value={pageSize}
             onChange={(e) => {
               const val = e.target.value;
@@ -303,7 +337,7 @@ export function ImageToPdfTool() {
         {pageSize !== 'fit' && (
           <label style={fieldLabelStyle} className="pk-panel-in">
             Margin
-            <select value={margin} onChange={(e) => setMargin(Number(e.target.value))} style={selectStyle}>
+            <select className="pk-input" value={margin} onChange={(e) => setMargin(Number(e.target.value))} style={selectStyle}>
               <option value={0}>None</option>
               <option value={18}>Small</option>
               <option value={36}>Medium</option>
@@ -313,7 +347,28 @@ export function ImageToPdfTool() {
 
         <label style={{ ...fieldLabelStyle, flex: '1 1 200px' }}>
           File name
-          <input value={filename} onChange={(e) => setFilename(e.target.value)} style={{ ...selectStyle, width: '100%' }} maxLength={100} />
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <input
+              className="pk-input"
+              value={filename}
+              onChange={(e) => setFilename(e.target.value)}
+              style={{ ...selectStyle, flex: 1, borderRadius: '9px 0 0 9px', borderRight: 'none' }}
+              maxLength={100}
+            />
+            <span
+              style={{
+                padding: '10px 11px',
+                borderRadius: '0 9px 9px 0',
+                border: '1px solid var(--pk-input-border)',
+                backgroundColor: 'var(--pk-surface-subtle)',
+                color: 'var(--pk-text-muted)',
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              .pdf
+            </span>
+          </div>
         </label>
 
         <button
@@ -325,15 +380,15 @@ export function ImageToPdfTool() {
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            padding: '12px 22px',
+            padding: '11px 22px',
             borderRadius: 10,
             border: 'none',
-            background: isCreateDisabled ? '#c7c2f5' : 'linear-gradient(135deg, #6d5bff 0%, #097f8f 100%)',
-            color: isCreateDisabled ? '#1e2340' : '#fff',
+            background: isCreateDisabled ? 'var(--pk-muted)' : 'var(--pk-primary-gradient)',
+            color: isCreateDisabled ? 'var(--pk-text-secondary)' : '#fff',
             fontWeight: 700,
             fontSize: 14,
             cursor: isCreateDisabled ? 'default' : 'pointer',
-            boxShadow: isCreateDisabled ? 'none' : '0 6px 16px rgba(109,91,255,0.28)',
+            boxShadow: isCreateDisabled ? 'none' : '0 6px 18px rgba(99,85,255,0.28)',
           }}
         >
           <DownloadIcon size={16} />
@@ -350,16 +405,16 @@ const fieldLabelStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 6,
-  fontSize: 12.5,
+  fontSize: 12,
   fontWeight: 600,
-  color: '#5b6485',
+  color: 'var(--pk-text-secondary)',
 };
 
 const selectStyle: React.CSSProperties = {
-  padding: '10px 11px',
-  borderRadius: 8,
-  border: '1px solid #c3cdf0',
+  padding: '10px 12px',
+  borderRadius: 9,
+  border: '1px solid var(--pk-input-border)',
   fontSize: 13.5,
-  color: '#1e2340',
-  backgroundColor: '#fff',
+  color: 'var(--pk-input-text)',
+  backgroundColor: 'var(--pk-input-bg)',
 };

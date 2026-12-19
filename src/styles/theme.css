@@ -2,59 +2,117 @@
 
 :root,
 [data-theme='light'] {
-  --pk-bg: #eef1fb;
+  --pk-bg: #edf0fa;
   --pk-surface: #ffffff;
-  --pk-text: #1e2340;
-  --pk-text-secondary: #5b6485;
-  --pk-border: #dde3f5;
-  --pk-border-hover: #c3cdf0;
-  --pk-primary: #6d5bff;
-  --pk-primary-hover: #5a46e0;
-  --pk-primary-gradient: linear-gradient(135deg, #6d5bff 0%, #097f8f 100%);
+  --pk-surface-subtle: #f6f8fe;
+  --pk-surface-glass: rgba(255, 255, 255, 0.86);
+  --pk-text: #1b203a;
+  --pk-text-secondary: #566084;
+  --pk-text-muted: #7e88aa;
+  --pk-border: #dce2f4;
+  --pk-border-hover: #bec9ee;
+  --pk-divider: #e6ebf8;
+  --pk-primary: #6355ff;
+  --pk-primary-hover: #5142e0;
+  --pk-primary-text: #5040dc;
+  --pk-primary-soft: #eef0ff;
+  --pk-primary-gradient: linear-gradient(135deg, #6355ff 0%, #0b8a9c 100%);
+  --pk-accent-ring: rgba(99, 85, 255, 0.22);
+  --pk-icon-tile-bg: linear-gradient(135deg, #ecefff 0%, #e4f7fa 100%);
   --pk-error-bg: #fdecee;
   --pk-error-text: #b42334;
   --pk-error-border: #f3c4cb;
-  --pk-muted: #c7c2f5;
-  --pk-shadow: rgba(30, 35, 64, 0.18);
-  --pk-overlay-bg: rgba(30, 35, 64, 0.65);
+  --pk-danger-text: #b42334;
+  --pk-danger-hover-bg: #fdecee;
+  --pk-muted: #c9c6f2;
+  --pk-shadow: rgba(27, 32, 58, 0.16);
+  --pk-shadow-sm: 0 2px 8px rgba(27, 32, 58, 0.06);
+  --pk-shadow-md: 0 8px 24px rgba(27, 32, 58, 0.08);
+  --pk-shadow-lg: 0 14px 36px rgba(27, 32, 58, 0.14);
+  --pk-overlay-bg: rgba(27, 32, 58, 0.72);
   --pk-overlay-text: #ffffff;
-  --pk-canvas-bg: #e7ecfb;
+  --pk-canvas-bg: #e5eaf8;
+  --pk-canvas-dot: rgba(86, 96, 132, 0.22);
   --pk-input-bg: #ffffff;
-  --pk-input-text: #1e2340;
-  --pk-input-border: #c3cdf0;
+  --pk-input-text: #1b203a;
+  --pk-input-border: #c5cef0;
   --pk-toolbar-bg: #ffffff;
-  --pk-snackbar-bg: linear-gradient(135deg, #1e2340 0%, #3730a3 100%);
+  --pk-tab-track: #f1f3fc;
+  --pk-tab-active-bg: #ffffff;
+  --pk-tab-active-shadow: 0 2px 8px rgba(27, 32, 58, 0.1);
+  --pk-snackbar-bg: linear-gradient(135deg, #1b203a 0%, #3730a3 100%);
   --pk-snackbar-text: #eef1fb;
-  --pk-scrollbar-thumb: #c3cdf0;
+  --pk-scrollbar-thumb: #bec9ee;
   --pk-scrollbar-track: transparent;
+  --pk-hero-glow: radial-gradient(circle at 20% 0%, rgba(99, 85, 255, 0.09), transparent 48%),
+    radial-gradient(circle at 80% 10%, rgba(11, 138, 156, 0.08), transparent 45%);
+  --pk-pill-bg: #f1f3fc;
+  --pk-pill-text: #4c5578;
 }
 
 [data-theme='dark'] {
-  --pk-bg: #0b0f1f;
+  --pk-bg: #0b0f1e;
   --pk-surface: #141a2e;
+  --pk-surface-subtle: #101526;
+  --pk-surface-glass: rgba(20, 26, 46, 0.86);
   --pk-text: #eef1ff;
-  --pk-text-secondary: #9aa3c7;
-  --pk-border: #262c48;
-  --pk-border-hover: #35406b;
+  --pk-text-secondary: #a2abcf;
+  --pk-text-muted: #727ca3;
+  --pk-border: #252d4b;
+  --pk-border-hover: #38446f;
+  --pk-divider: #202742;
   --pk-primary: #8b7bff;
   --pk-primary-hover: #a594ff;
-  --pk-primary-gradient: linear-gradient(135deg, #8b7bff 0%, #36d6e8 100%);
-  --pk-error-bg: #2d1420;
-  --pk-error-text: #ff8fa3;
-  --pk-error-border: #5c1a2c;
-  --pk-muted: #3a3568;
-  --pk-shadow: rgba(0, 0, 0, 0.5);
-  --pk-overlay-bg: rgba(10, 12, 26, 0.72);
+  --pk-primary-text: #b7adff;
+  --pk-primary-soft: rgba(139, 123, 255, 0.16);
+  --pk-primary-gradient: linear-gradient(135deg, #8b7bff 0%, #2fd0e3 100%);
+  --pk-accent-ring: rgba(139, 123, 255, 0.34);
+  --pk-icon-tile-bg: linear-gradient(135deg, rgba(139, 123, 255, 0.2) 0%, rgba(47, 208, 227, 0.16) 100%);
+  --pk-error-bg: #2e1522;
+  --pk-error-text: #ff94a8;
+  --pk-error-border: #601f32;
+  --pk-danger-text: #ff8fa3;
+  --pk-danger-hover-bg: rgba(255, 112, 140, 0.14);
+  --pk-muted: #2e2c52;
+  --pk-shadow: rgba(0, 0, 0, 0.55);
+  --pk-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --pk-shadow-md: 0 10px 26px rgba(0, 0, 0, 0.36);
+  --pk-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.48);
+  --pk-overlay-bg: rgba(8, 10, 22, 0.78);
   --pk-overlay-text: #ffffff;
-  --pk-canvas-bg: #10152a;
-  --pk-input-bg: #1a2036;
+  --pk-canvas-bg: #0d1224;
+  --pk-canvas-dot: rgba(162, 171, 207, 0.16);
+  --pk-input-bg: #1a2138;
   --pk-input-text: #eef1ff;
-  --pk-input-border: #35406b;
+  --pk-input-border: #333e66;
   --pk-toolbar-bg: #141a2e;
-  --pk-snackbar-bg: linear-gradient(135deg, #1e2340 0%, #5a46e0 100%);
+  --pk-tab-track: rgba(255, 255, 255, 0.05);
+  --pk-tab-active-bg: #232b47;
+  --pk-tab-active-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --pk-snackbar-bg: linear-gradient(135deg, #1b2240 0%, #4b3fd6 100%);
   --pk-snackbar-text: #eef1ff;
-  --pk-scrollbar-thumb: #35406b;
+  --pk-scrollbar-thumb: #333e66;
   --pk-scrollbar-track: transparent;
+  --pk-hero-glow: radial-gradient(circle at 20% 0%, rgba(139, 123, 255, 0.14), transparent 48%),
+    radial-gradient(circle at 80% 10%, rgba(47, 208, 227, 0.1), transparent 45%);
+  --pk-pill-bg: rgba(255, 255, 255, 0.06);
+  --pk-pill-text: #b7bfe0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--pk-bg);
+  color: var(--pk-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* The app title's gradient text. Kept as a class (rather than an inline
@@ -84,16 +142,16 @@
    (transform, filter, box-shadow) so there's never a specificity fight. */
 
 .pk-btn {
-  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
 .pk-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: brightness(1.04);
-  box-shadow: 0 6px 14px rgba(30, 35, 64, 0.14);
+  filter: brightness(1.03);
+  box-shadow: 0 5px 14px var(--pk-shadow);
 }
 .pk-btn:active:not(:disabled) {
   transform: translateY(0);
-  filter: brightness(0.98);
+  filter: brightness(0.97);
   box-shadow: none;
 }
 .pk-btn:disabled {
@@ -101,19 +159,62 @@
 }
 
 .pk-btn-primary:hover:not(:disabled) {
-  box-shadow: 0 8px 20px rgba(109, 91, 255, 0.35);
+  box-shadow: 0 8px 22px rgba(99, 85, 255, 0.38);
+}
+
+.pk-btn-danger:hover:not(:disabled) {
+  background-color: var(--pk-danger-hover-bg) !important;
+  border-color: var(--pk-error-border) !important;
 }
 
 .pk-card {
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 .pk-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(30, 35, 64, 0.14);
+  box-shadow: var(--pk-shadow-md);
+}
+
+.pk-dropzone:hover {
+  border-color: var(--pk-primary) !important;
+  box-shadow: 0 10px 28px var(--pk-accent-ring) !important;
+}
+
+.pk-canvas-bg {
+  background-color: var(--pk-canvas-bg);
+  background-image: radial-gradient(var(--pk-canvas-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.pk-overlay-selectable:hover {
+  outline: 1.5px dashed var(--pk-primary) !important;
+  outline-offset: 1px;
+}
+
+.pk-input:focus {
+  border-color: var(--pk-primary) !important;
+  box-shadow: 0 0 0 3px var(--pk-accent-ring);
+  outline: none;
+}
+
+.pk-spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--pk-border);
+  border-top-color: var(--pk-primary);
+  animation: pk-spin 0.75s linear infinite;
+  margin: 0 auto 14px;
 }
 
 .pk-panel-in {
   animation: pk-panel-in 160ms ease;
+}
+
+@keyframes pk-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes pk-panel-in {

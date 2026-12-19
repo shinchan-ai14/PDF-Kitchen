@@ -10,9 +10,9 @@ interface ColorSwatchRowProps {
 
 export function ColorSwatchRow({ color, onChange, label }: ColorSwatchRowProps) {
   return (
-    <div role="group" aria-label={label || 'Color'} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    <div role="group" aria-label={label || 'Color'} style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
       {label && (
-        <span aria-hidden="true" style={{ fontSize: 12, color: '#5b6485', marginRight: 2 }}>
+        <span aria-hidden="true" style={{ fontSize: 12, fontWeight: 600, color: 'var(--pk-text-secondary)', marginRight: 2 }}>
           {label}
         </span>
       )}
@@ -22,9 +22,18 @@ export function ColorSwatchRow({ color, onChange, label }: ColorSwatchRowProps) 
       <input
         type="color"
         aria-label="Custom color"
+        title="Custom color"
         value={color}
         onChange={(e) => onChange(e.target.value)}
-        style={{ width: 24, height: 24, padding: 0, border: '1px solid #c3cdf0', borderRadius: '50%', background: 'none', cursor: 'pointer' }}
+        style={{
+          width: 24,
+          height: 24,
+          padding: 0,
+          border: '1px solid var(--pk-border-hover)',
+          borderRadius: '50%',
+          background: 'none',
+          cursor: 'pointer',
+        }}
       />
     </div>
   );
@@ -43,8 +52,8 @@ function ColorSwatch({ color, active, onClick }: { color: string; active: boolea
         height: 21,
         borderRadius: '50%',
         backgroundColor: color,
-        border: active ? '2px solid #6d5bff' : '1px solid #c3cdf0',
-        boxShadow: active ? '0 0 0 2px #eef0ff' : 'none',
+        border: active ? '2px solid var(--pk-primary)' : '1px solid var(--pk-border-hover)',
+        boxShadow: active ? '0 0 0 2px var(--pk-primary-soft)' : 'none',
         cursor: 'pointer',
         padding: 0,
         flexShrink: 0,

@@ -20,12 +20,12 @@ export function ResizeHandles({ overlay, onResizeStart, onDelete }: ResizeHandle
           onPointerDown={(e) => onResizeStart(e, overlay, handle)}
           style={{
             position: 'absolute',
-            width: 11,
-            height: 11,
+            width: 12,
+            height: 12,
             borderRadius: '50%',
             backgroundColor: '#fff',
-            border: '1.5px solid #6d5bff',
-            boxShadow: '0 2px 5px rgba(30,35,64,0.25)',
+            border: '2px solid var(--pk-primary)',
+            boxShadow: '0 2px 6px rgba(27,32,58,0.28)',
             cursor: `${handle}-resize`,
             top: handle.includes('n') ? -6 : undefined,
             bottom: handle.includes('s') ? -6 : undefined,
@@ -36,22 +36,24 @@ export function ResizeHandles({ overlay, onResizeStart, onDelete }: ResizeHandle
       ))}
       <button
         type="button"
+        className="pk-btn"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
           onDelete(overlay.id);
         }}
         aria-label="Delete"
+        title="Delete"
         style={{
           position: 'absolute',
-          top: -22,
+          top: -24,
           right: -6,
-          width: 18,
-          height: 18,
+          width: 20,
+          height: 20,
           borderRadius: '50%',
-          border: 'none',
-          backgroundColor: '#1e2340',
-          color: '#fff',
+          border: '1px solid rgba(255,255,255,0.2)',
+          backgroundColor: 'var(--pk-overlay-bg)',
+          color: 'var(--pk-overlay-text)',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',

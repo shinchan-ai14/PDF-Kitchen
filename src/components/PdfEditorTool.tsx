@@ -14,8 +14,15 @@ import {
 } from './PageCanvasEditor';
 import { PageThumbnailList } from './PageThumbnailList';
 import { DownloadIcon } from './icons';
-import { UndoSnackbar, type UndoAction } from './UndoSnackbar';
+import { UndoSnackbar } from './UndoSnackbar';
 import { UploadPrompt } from './UploadPrompt';
+
+const MAX_HISTORY = 50;
+
+interface HistorySnapshot {
+  pages: EditorPage[];
+  currentPageId: string | null;
+}
 
 /** Renumber every page 1..N by its position. pageNumber is display-only, but
  * must stay consistent after an insert or a delete anywhere but the end. */
@@ -35,30 +42,59 @@ export function PdfEditorTool() {
   const [isLoading, setIsLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
+  const [history, setHistory] = useState<HistorySnapshot[]>([]);
+  const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
   const pdfInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const loadRequestIdRef = useRef(0);
   const [pendingImagePoint, setPendingImagePoint] = useState<{ x: number; y: number } | null>(null);
 
-  function runUndo() {
-    if (undoAction) {
-      undoAction.undo();
-      setUndoAction(null);
-    }
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+  const currentPageIdRef = useRef(currentPageId);
+  currentPageIdRef.current = currentPageId;
+  const historyRef = useRef(history);
+  historyRef.current = history;
+
+  function recordHistory() {
+    const snapshotPages = pagesRef.current;
+    if (!snapshotPages) return;
+    const snap: HistorySnapshot = {
+      pages: snapshotPages,
+      currentPageId: currentPageIdRef.current,
+    };
+    setHistory((prev) => [...prev.slice(-(MAX_HISTORY - 1)), snap]);
   }
+
+  function runUndo() {
+    const stack = historyRef.current;
+    if (stack.length === 0) return;
+    const previous = stack[stack.length - 1];
+    setHistory(stack.slice(0, -1));
+    setPages(previous.pages);
+    setCurrentPageId(previous.currentPageId);
+    setSelectedOverlayId(null);
+    setEditingOverlayId(null);
+    setSnackbarMessage(null);
+  }
+
+  const runUndoRef = useRef(runUndo);
+  runUndoRef.current = runUndo;
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const target = e.target as HTMLElement | null;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+          return;
+        }
         e.preventDefault();
-        runUndo();
+        runUndoRef.current();
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [undoAction]);
+  }, []);
 
   const currentPage = pages?.find((p) => p.id === currentPageId) ?? null;
   const selectedOverlay = currentPage?.overlays.find((o) => o.id === selectedOverlayId) ?? null;
@@ -77,6 +113,9 @@ export function PdfEditorTool() {
       setPages(loaded);
       setCurrentPageId(loaded[0]?.id ?? null);
       setSelectedOverlayId(null);
+      setEditingOverlayId(null);
+      setHistory([]);
+      setSnackbarMessage(null);
       setTool('select');
       setFilename(file.name.replace(/\.pdf$/i, '') || 'Edited document');
     } catch (err) {
@@ -89,6 +128,7 @@ export function PdfEditorTool() {
 
   function addTextAt(x: number, y: number) {
     if (!currentPage) return;
+    recordHistory();
     const width = Math.min(DEFAULT_TEXT_WIDTH, currentPage.rasterWidth);
     const height = Math.min(DEFAULT_TEXT_HEIGHT, currentPage.rasterHeight);
     const overlay: TextOverlay = {
@@ -131,6 +171,7 @@ export function PdfEditorTool() {
         setError(`"${file.name}" is not a valid image.`);
       };
       img.onload = () => {
+        recordHistory();
         const maxWidth = currentPage.rasterWidth * 0.35;
         const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1;
         const width = img.naturalWidth * scale;
@@ -155,14 +196,16 @@ export function PdfEditorTool() {
 
   function addShape(rect: PageRect) {
     if (!currentPage) return;
+    recordHistory();
     const overlay: Overlay = { id: uuid(), type: 'shape', shape: shapeKind, color: shapeColor, ...rect };
     updateOverlays(currentPage.id, (overlays) => [...overlays, overlay]);
     setTool('select');
     setSelectedOverlayId(overlay.id);
   }
 
-  function updateOverlay(id: string, patch: OverlayPatch) {
+  function updateOverlay(id: string, patch: OverlayPatch, options?: { skipHistory?: boolean }) {
     if (!currentPage) return;
+    if (!options?.skipHistory) recordHistory();
     updateOverlays(currentPage.id, (overlays) =>
       overlays.map((o) => {
         if (o.id !== id) return o;
@@ -177,30 +220,36 @@ export function PdfEditorTool() {
     );
   }
 
+  function handleCommitTextEdit(id: string, text: string) {
+    const existing = currentPage?.overlays.find((o) => o.id === id);
+    if (!existing || existing.type !== 'text' || existing.text === text) return;
+    updateOverlay(id, { text });
+  }
+
   function deleteOverlay(id: string) {
     if (!currentPage) return;
     const pageId = currentPage.id;
     const removed = currentPage.overlays.find((o) => o.id === id);
     if (!removed) return;
+    recordHistory();
     updateOverlays(pageId, (overlays) => overlays.filter((o) => o.id !== id));
     setSelectedOverlayId(null);
-    setUndoAction({
-      message: 'Removed',
-      undo: () =>
-        updateOverlays(pageId, (overlays) => {
-          // Re-append the removed overlay; order may shift slightly but data is never corrupted.
-          return [...overlays, removed];
-        }),
-    });
+    setEditingOverlayId(null);
+    setSnackbarMessage('Element removed');
   }
 
   function reorderOverlay(id: string, direction: 'front' | 'back') {
     if (!currentPage) return;
+    const index = currentPage.overlays.findIndex((o) => o.id === id);
+    if (index === -1) return;
+    if (direction === 'front' && index === currentPage.overlays.length - 1) return;
+    if (direction === 'back' && index === 0) return;
+    recordHistory();
     updateOverlays(currentPage.id, (overlays) => {
-      const index = overlays.findIndex((o) => o.id === id);
-      if (index === -1) return overlays;
+      const idx = overlays.findIndex((o) => o.id === id);
+      if (idx === -1) return overlays;
       const next = [...overlays];
-      const [item] = next.splice(index, 1);
+      const [item] = next.splice(idx, 1);
       if (direction === 'front') next.push(item);
       else next.unshift(item);
       return next;
@@ -211,6 +260,7 @@ export function PdfEditorTool() {
     if (!pages || pages.length <= 1) return;
     const index = pages.findIndex((p) => p.id === pageId);
     if (index === -1) return;
+    recordHistory();
     const removed = pages[index];
     const next = renumberPages(pages.filter((p) => p.id !== pageId));
     setPages(next);
@@ -218,22 +268,12 @@ export function PdfEditorTool() {
       const fallback = next[Math.min(index, next.length - 1)];
       if (fallback) setCurrentPageId(fallback.id);
     }
-    setUndoAction({
-      message: `Removed page ${removed.pageNumber}`,
-      undo: () =>
-        setPages((prev) => {
-          if (!prev) return prev;
-          // Restore the page at the position it was removed from, not at
-          // the end, so the document's page order comes back exactly as it was.
-          const restored = [...prev];
-          restored.splice(Math.min(index, restored.length), 0, removed);
-          return renumberPages(restored);
-        }),
-    });
+    setSnackbarMessage(`Removed page ${removed.pageNumber}`);
   }
 
   function insertPage(afterPageId: string | null) {
     if (!pages || pages.length === 0) return;
+    recordHistory();
     // Match the size of the document's own pages, not a hardcoded size, so a
     // blank page inserted into an A4 (or any other size) document doesn't
     // come out a different page size from the rest of the document.
@@ -300,21 +340,46 @@ export function PdfEditorTool() {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 16,
-          padding: '12px 18px',
-          backgroundColor: '#fff',
-          borderBottom: '1px solid #dde3f5',
+          gap: 14,
+          padding: '10px 18px',
+          backgroundColor: 'var(--pk-surface)',
+          borderBottom: '1px solid var(--pk-border)',
           flexWrap: 'wrap',
         }}
       >
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: '#5b6485' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--pk-text-secondary)' }}>
           File name
-          <input
-            value={filename}
-            onChange={(e) => setFilename(e.target.value)}
-            style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #c3cdf0', fontSize: 13 }}
-            maxLength={100}
-          />
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <input
+              className="pk-input"
+              value={filename}
+              onChange={(e) => setFilename(e.target.value)}
+              style={{
+                padding: '8px 11px',
+                borderRadius: '8px 0 0 8px',
+                border: '1px solid var(--pk-input-border)',
+                borderRight: 'none',
+                backgroundColor: 'var(--pk-input-bg)',
+                color: 'var(--pk-input-text)',
+                fontSize: 13,
+                minWidth: 180,
+              }}
+              maxLength={100}
+            />
+            <span
+              style={{
+                padding: '8px 10px',
+                borderRadius: '0 8px 8px 0',
+                border: '1px solid var(--pk-input-border)',
+                backgroundColor: 'var(--pk-surface-subtle)',
+                color: 'var(--pk-text-muted)',
+                fontSize: 12.5,
+                fontWeight: 600,
+              }}
+            >
+              .pdf
+            </span>
+          </div>
         </label>
         <button type="button" className="pk-btn" onClick={() => pdfInputRef.current?.click()} style={secondaryButtonStyle}>
           Open another PDF
@@ -330,12 +395,15 @@ export function PdfEditorTool() {
             e.target.value = '';
           }}
         />
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--pk-text-muted)', marginLeft: 'auto' }}>
+          Page {currentPage?.pageNumber ?? 1} of {pages.length}
+        </span>
         <button
           type="button"
           className="pk-btn pk-btn-primary"
           onClick={handleExport}
           disabled={isExporting}
-          style={{ ...primaryButtonStyle, marginLeft: 'auto' }}
+          style={primaryButtonStyle}
         >
           <DownloadIcon size={16} />
           {isExporting ? 'Exporting…' : 'Export PDF'}
@@ -345,7 +413,15 @@ export function PdfEditorTool() {
       {error && (
         <div
           role="alert"
-          style={{ backgroundColor: '#fdecee', color: '#b42334', border: '1px solid #f3c4cb', borderRadius: 10, padding: '9px 15px', margin: '10px 16px 0', fontSize: 13 }}
+          style={{
+            backgroundColor: 'var(--pk-error-bg)',
+            color: 'var(--pk-error-text)',
+            border: '1px solid var(--pk-error-border)',
+            borderRadius: 10,
+            padding: '10px 15px',
+            margin: '10px 16px 0',
+            fontSize: 13,
+          }}
         >
           {error}
         </div>
@@ -356,6 +432,7 @@ export function PdfEditorTool() {
         onToolChange={(next) => {
           setTool(next);
           setSelectedOverlayId(null);
+          setEditingOverlayId(null);
         }}
         shapeKind={shapeKind}
         onShapeKindChange={setShapeKind}
@@ -367,15 +444,15 @@ export function PdfEditorTool() {
         onBringToFront={() => selectedOverlay && reorderOverlay(selectedOverlay.id, 'front')}
         onSendToBack={() => selectedOverlay && reorderOverlay(selectedOverlay.id, 'back')}
         onInsertPage={() => insertPage(currentPageId)}
-        canUndo={undoAction !== null}
+        canUndo={history.length > 0}
         onUndo={runUndo}
       />
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
         <PageThumbnailList pages={pages} currentPageId={currentPage?.id ?? ''} onSelect={setCurrentPageId} onDelete={deletePage} />
-        <div style={{ flex: 1, overflow: 'auto', padding: 32, display: 'flex', justifyContent: 'center', backgroundColor: '#e7ecfb' }}>
+        <div className="pk-canvas-bg" style={{ flex: 1, overflow: 'auto', padding: '32px 24px', display: 'flex', justifyContent: 'center' }}>
           {currentPage && (
-            <div style={{ width: '100%', maxWidth: 760 }}>
+            <div style={{ width: '100%', maxWidth: 780 }}>
               <PageCanvasEditor
                 page={currentPage}
                 tool={tool}
@@ -390,15 +467,19 @@ export function PdfEditorTool() {
                 onRequestImageAt={requestImageAt}
                 onAddShape={addShape}
                 onUpdateOverlay={updateOverlay}
+                onRecordHistory={recordHistory}
                 onDeleteOverlay={deleteOverlay}
-                onCommitTextEdit={(id, text) => updateOverlay(id, { text })}
+                onCommitTextEdit={handleCommitTextEdit}
               />
             </div>
           )}
         </div>
       </div>
 
-      <UndoSnackbar action={undoAction} onDismiss={() => setUndoAction(null)} />
+      <UndoSnackbar
+        action={snackbarMessage ? { message: snackbarMessage, undo: () => runUndoRef.current() } : null}
+        onDismiss={() => setSnackbarMessage(null)}
+      />
     </div>
   );
 }
@@ -410,23 +491,23 @@ const primaryButtonStyle: React.CSSProperties = {
   padding: '10px 18px',
   borderRadius: 9,
   border: 'none',
-  background: 'linear-gradient(135deg, #6d5bff 0%, #097f8f 100%)',
+  background: 'var(--pk-primary-gradient)',
   color: '#fff',
   fontWeight: 700,
   fontSize: 13.5,
   cursor: 'pointer',
-  boxShadow: '0 6px 16px rgba(109,91,255,0.28)',
+  boxShadow: '0 6px 18px rgba(99,85,255,0.28)',
 };
 
 const secondaryButtonStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 6,
-  padding: '10px 16px',
+  padding: '9px 15px',
   borderRadius: 9,
-  border: '1px solid #c3cdf0',
-  backgroundColor: '#fff',
-  color: '#3c4266',
+  border: '1px solid var(--pk-border)',
+  backgroundColor: 'var(--pk-surface)',
+  color: 'var(--pk-text)',
   fontWeight: 600,
   fontSize: 13,
   cursor: 'pointer',
