@@ -6,7 +6,12 @@ import { exportEditedPdf } from '../lib/exportPdf';
 import { loadPdfAsPages, PdfLoadError } from '../lib/pdfjsSetup';
 import type { EditorPage, Overlay, OverlayPatch, PageRect, ShapeKind, TextOverlay, ToolId } from '../types/editor';
 import { EditorToolbar } from './EditorToolbar';
-import { PageCanvasEditor } from './PageCanvasEditor';
+import {
+  DEFAULT_TEXT_FONT_SIZE,
+  DEFAULT_TEXT_HEIGHT,
+  DEFAULT_TEXT_WIDTH,
+  PageCanvasEditor,
+} from './PageCanvasEditor';
 import { PageThumbnailList } from './PageThumbnailList';
 import { DownloadIcon } from './icons';
 import { UndoSnackbar, type UndoAction } from './UndoSnackbar';
@@ -84,15 +89,17 @@ export function PdfEditorTool() {
 
   function addTextAt(x: number, y: number) {
     if (!currentPage) return;
+    const width = Math.min(DEFAULT_TEXT_WIDTH, currentPage.rasterWidth);
+    const height = Math.min(DEFAULT_TEXT_HEIGHT, currentPage.rasterHeight);
     const overlay: TextOverlay = {
       id: uuid(),
       type: 'text',
-      x,
-      y,
-      width: 220,
-      height: 50,
+      x: Math.min(Math.max(0, x), Math.max(0, currentPage.rasterWidth - width)),
+      y: Math.min(Math.max(0, y), Math.max(0, currentPage.rasterHeight - height)),
+      width,
+      height,
       text: 'New text',
-      fontSize: 24,
+      fontSize: DEFAULT_TEXT_FONT_SIZE,
       color: '#2b2420',
       fontWeight: 'normal',
       align: 'left',

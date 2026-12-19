@@ -29,6 +29,9 @@ interface PageCanvasEditorProps {
 const MIN_SIZE = 16;
 const MIN_FONT_SIZE = 8;
 const MAX_FONT_SIZE = 160;
+export const DEFAULT_TEXT_WIDTH = 420;
+export const DEFAULT_TEXT_HEIGHT = 110;
+export const DEFAULT_TEXT_FONT_SIZE = 32;
 
 const TOOL_INSTRUCTIONS: Record<ToolId, string> = {
   select: 'Select tool. Tab to an element, then use arrow keys to move it, or Delete to remove it.',
@@ -109,7 +112,7 @@ export function PageCanvasEditor({
     e.preventDefault();
     const center = { x: page.rasterWidth / 2, y: page.rasterHeight / 2 };
     if (tool === 'text') {
-      onAddTextAt(center.x - 110, center.y - 25);
+      onAddTextAt(center.x - DEFAULT_TEXT_WIDTH / 2, center.y - DEFAULT_TEXT_HEIGHT / 2);
     } else if (tool === 'image') {
       onRequestImageAt(center.x, center.y);
     } else if (tool === 'shape') {
@@ -228,6 +231,10 @@ export function PageCanvasEditor({
   }
 
   function handleOverlayKeyDown(e: React.KeyboardEvent<HTMLDivElement>, overlay: Overlay) {
+    // Ignore keys coming from inside an active text editor (or any child element)
+    // so Backspace, Delete, Enter, and arrow keys edit text instead of deleting
+    // or moving the overlay.
+    if (editingOverlayId === overlay.id || e.target !== e.currentTarget) return;
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       onDeleteOverlay(overlay.id);
@@ -436,6 +443,7 @@ export function PageCanvasEditor({
                 }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
                 style={{
                   width: '100%',
                   height: '100%',
