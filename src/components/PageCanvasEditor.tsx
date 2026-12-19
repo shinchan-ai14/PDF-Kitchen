@@ -7,6 +7,7 @@ import type { EditorPage, Overlay, OverlayPatch, PageRect, ShapeKind, ToolId } f
 import { type Handle, ResizeHandles } from './ResizeHandles';
 import { ShapeVisual } from './ShapeVisual';
 import { sanitizeOverlayRect } from '../lib/validation';
+import { measureTextBox, TEXT_FONT_FAMILY, TEXT_LINE_HEIGHT } from '../lib/measureText';
 
 interface PageCanvasEditorProps {
   page: EditorPage;
@@ -28,8 +29,7 @@ interface PageCanvasEditorProps {
 }
 
 const MIN_SIZE = 16;
-export const DEFAULT_TEXT_WIDTH = 420;
-export const DEFAULT_TEXT_HEIGHT = 110;
+export const DEFAULT_TEXT_CONTENT = 'New text';
 export const DEFAULT_TEXT_FONT_SIZE = 32;
 
 const TOOL_INSTRUCTIONS: Record<ToolId, string> = {
@@ -112,7 +112,8 @@ export function PageCanvasEditor({
     e.preventDefault();
     const center = { x: page.rasterWidth / 2, y: page.rasterHeight / 2 };
     if (tool === 'text') {
-      onAddTextAt(center.x - DEFAULT_TEXT_WIDTH / 2, center.y - DEFAULT_TEXT_HEIGHT / 2);
+      const size = measureTextBox(DEFAULT_TEXT_CONTENT, DEFAULT_TEXT_FONT_SIZE, 'normal', page.rasterWidth);
+      onAddTextAt(center.x - size.width / 2, center.y - size.height / 2);
     } else if (tool === 'image') {
       onRequestImageAt(center.x, center.y);
     } else if (tool === 'shape') {
@@ -452,6 +453,11 @@ export function PageCanvasEditor({
                 autoFocus
                 aria-label="Edit text"
                 defaultValue={overlay.text}
+                onChange={(e) => {
+                  const maxWidth = Math.max(MIN_SIZE, page.rasterWidth - overlay.x);
+                  const size = measureTextBox(e.target.value, overlay.fontSize, overlay.fontWeight, maxWidth);
+                  onUpdateOverlay(overlay.id, { width: size.width, height: size.height }, { skipHistory: true });
+                }}
                 onBlur={(e) => {
                   onCommitTextEdit(overlay.id, e.target.value);
                   onStopEditingText();
@@ -465,13 +471,14 @@ export function PageCanvasEditor({
                   border: 'none',
                   outline: '1.5px solid var(--pk-primary)',
                   resize: 'none',
+                  overflow: 'hidden',
                   background: 'rgba(255,255,255,0.9)',
                   color: overlay.color,
                   fontWeight: overlay.fontWeight,
                   fontSize: overlay.fontSize * displayScale,
                   textAlign: overlay.align,
-                  fontFamily: 'Arial, Helvetica, sans-serif',
-                  lineHeight: 1.3,
+                  fontFamily: TEXT_FONT_FAMILY,
+                  lineHeight: TEXT_LINE_HEIGHT,
                   padding: 0,
                   cursor: 'text',
                 }}
@@ -485,10 +492,10 @@ export function PageCanvasEditor({
                   fontWeight: overlay.fontWeight,
                   fontSize: overlay.fontSize * displayScale,
                   textAlign: overlay.align,
-                  fontFamily: 'Arial, Helvetica, sans-serif',
+                  fontFamily: TEXT_FONT_FAMILY,
                   whiteSpace: 'pre-wrap',
                   overflow: 'hidden',
-                  lineHeight: 1.3,
+                  lineHeight: TEXT_LINE_HEIGHT,
                 }}
               >
                 {overlay.text}

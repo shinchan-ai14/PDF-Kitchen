@@ -7,11 +7,11 @@ import { loadPdfAsPages, PdfLoadError } from '../lib/pdfjsSetup';
 import type { EditorPage, Overlay, OverlayPatch, PageRect, ShapeKind, TextOverlay, ToolId } from '../types/editor';
 import { EditorToolbar } from './EditorToolbar';
 import {
+  DEFAULT_TEXT_CONTENT,
   DEFAULT_TEXT_FONT_SIZE,
-  DEFAULT_TEXT_HEIGHT,
-  DEFAULT_TEXT_WIDTH,
   PageCanvasEditor,
 } from './PageCanvasEditor';
+import { measureTextBox } from '../lib/measureText';
 import { PageThumbnailList } from './PageThumbnailList';
 import { DownloadIcon } from './icons';
 import { UndoSnackbar } from './UndoSnackbar';
@@ -129,8 +129,9 @@ export function PdfEditorTool() {
   function addTextAt(x: number, y: number) {
     if (!currentPage) return;
     recordHistory();
-    const width = Math.min(DEFAULT_TEXT_WIDTH, currentPage.rasterWidth);
-    const height = Math.min(DEFAULT_TEXT_HEIGHT, currentPage.rasterHeight);
+    const measured = measureTextBox(DEFAULT_TEXT_CONTENT, DEFAULT_TEXT_FONT_SIZE, 'normal', currentPage.rasterWidth);
+    const width = Math.min(measured.width, currentPage.rasterWidth);
+    const height = Math.min(measured.height, currentPage.rasterHeight);
     const overlay: TextOverlay = {
       id: uuid(),
       type: 'text',
@@ -138,7 +139,7 @@ export function PdfEditorTool() {
       y: Math.min(Math.max(0, y), Math.max(0, currentPage.rasterHeight - height)),
       width,
       height,
-      text: 'New text',
+      text: DEFAULT_TEXT_CONTENT,
       fontSize: DEFAULT_TEXT_FONT_SIZE,
       color: '#2b2420',
       fontWeight: 'normal',
@@ -221,9 +222,18 @@ export function PdfEditorTool() {
   }
 
   function handleCommitTextEdit(id: string, text: string) {
-    const existing = currentPage?.overlays.find((o) => o.id === id);
-    if (!existing || existing.type !== 'text' || existing.text === text) return;
-    updateOverlay(id, { text });
+    if (!currentPage) return;
+    const existing = currentPage.overlays.find((o) => o.id === id);
+    if (!existing || existing.type !== 'text') return;
+    const maxWidth = Math.max(16, currentPage.rasterWidth - existing.x);
+    const size = measureTextBox(text, existing.fontSize, existing.fontWeight, maxWidth);
+    if (existing.text === text) {
+      if (existing.width !== size.width || existing.height !== size.height) {
+        updateOverlay(id, { width: size.width, height: size.height }, { skipHistory: true });
+      }
+      return;
+    }
+    updateOverlay(id, { text, width: size.width, height: size.height });
   }
 
   function deleteOverlay(id: string) {
@@ -439,7 +449,18 @@ export function PdfEditorTool() {
         shapeColor={shapeColor}
         onShapeColorChange={setShapeColor}
         selectedOverlay={selectedOverlay}
-        onUpdateSelected={(patch) => selectedOverlay && updateOverlay(selectedOverlay.id, patch)}
+        onUpdateSelected={(patch) => {
+          if (!selectedOverlay || !currentPage) return;
+          if (selectedOverlay.type === 'text' && (patch.fontSize !== undefined || patch.fontWeight !== undefined)) {
+            const nextFontSize = patch.fontSize ?? selectedOverlay.fontSize;
+            const nextFontWeight = patch.fontWeight ?? selectedOverlay.fontWeight;
+            const maxWidth = Math.max(16, currentPage.rasterWidth - selectedOverlay.x);
+            const size = measureTextBox(selectedOverlay.text, nextFontSize, nextFontWeight, maxWidth);
+            updateOverlay(selectedOverlay.id, { ...patch, width: size.width, height: size.height });
+            return;
+          }
+          updateOverlay(selectedOverlay.id, patch);
+        }}
         onDeleteSelected={() => selectedOverlay && deleteOverlay(selectedOverlay.id)}
         onBringToFront={() => selectedOverlay && reorderOverlay(selectedOverlay.id, 'front')}
         onSendToBack={() => selectedOverlay && reorderOverlay(selectedOverlay.id, 'back')}

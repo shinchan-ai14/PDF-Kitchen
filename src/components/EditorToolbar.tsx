@@ -167,7 +167,6 @@ export function EditorToolbar({
 }
 
 function TextOverlayControls({ overlay, onUpdate }: { overlay: TextOverlay; onUpdate: (patch: OverlayPatch) => void }) {
-  const MIN_BOX_SIZE = 16;
   const formatSize = (value: number) => String(Math.round(value * 100) / 100);
   const [sizeInput, setSizeInput] = useState(() => formatSize(overlay.fontSize));
 
@@ -196,14 +195,7 @@ function TextOverlayControls({ overlay, onUpdate }: { overlay: TextOverlay; onUp
             if (raw.trim() === '') return;
             const parsed = Number(raw);
             if (!Number.isFinite(parsed) || parsed <= 0) return;
-            // Scale the box together with the font so typing a new size here
-            // visibly resizes the text box too, not just the glyphs inside it.
-            const scale = overlay.fontSize > 0 ? parsed / overlay.fontSize : 1;
-            onUpdate({
-              fontSize: parsed,
-              width: Math.max(MIN_BOX_SIZE, overlay.width * scale),
-              height: Math.max(MIN_BOX_SIZE, overlay.height * scale),
-            });
+            onUpdate({ fontSize: parsed });
           }}
           onBlur={() => {
             const parsed = Number(sizeInput);
