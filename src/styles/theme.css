@@ -25,6 +25,8 @@
   --pk-toolbar-bg: #ffffff;
   --pk-snackbar-bg: linear-gradient(135deg, #1e2340 0%, #3730a3 100%);
   --pk-snackbar-text: #eef1fb;
+  --pk-scrollbar-thumb: #c3cdf0;
+  --pk-scrollbar-track: transparent;
 }
 
 [data-theme='dark'] {
@@ -51,6 +53,8 @@
   --pk-toolbar-bg: #141a2e;
   --pk-snackbar-bg: linear-gradient(135deg, #1e2340 0%, #5a46e0 100%);
   --pk-snackbar-text: #eef1ff;
+  --pk-scrollbar-thumb: #35406b;
+  --pk-scrollbar-track: transparent;
 }
 
 /* The app title's gradient text. Kept as a class (rather than an inline
@@ -72,6 +76,91 @@
     -webkit-text-fill-color: CanvasText;
     color: CanvasText;
   }
+}
+
+/* ---- Interactive polish --------------------------------------------- */
+/* These are layered on top of each component's inline styles (which still
+   own color/layout), using properties the inline styles never set
+   (transform, filter, box-shadow) so there's never a specificity fight. */
+
+.pk-btn {
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+.pk-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow: 0 6px 14px rgba(30, 35, 64, 0.14);
+}
+.pk-btn:active:not(:disabled) {
+  transform: translateY(0);
+  filter: brightness(0.98);
+  box-shadow: none;
+}
+.pk-btn:disabled {
+  cursor: default;
+}
+
+.pk-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 8px 20px rgba(109, 91, 255, 0.35);
+}
+
+.pk-card {
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.pk-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(30, 35, 64, 0.14);
+}
+
+.pk-panel-in {
+  animation: pk-panel-in 160ms ease;
+}
+
+@keyframes pk-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pk-snackbar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* A calmer, brand-colored focus ring instead of each browser's own default. */
+:focus-visible {
+  outline: 2px solid var(--pk-primary);
+  outline-offset: 2px;
+}
+
+/* Thin, themed scrollbars for the page thumbnail rail and canvas area. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pk-scrollbar-thumb) var(--pk-scrollbar-track);
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--pk-scrollbar-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 @media (prefers-reduced-motion: reduce) {

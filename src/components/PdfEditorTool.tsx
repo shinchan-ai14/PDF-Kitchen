@@ -289,12 +289,27 @@ export function PdfEditorTool() {
           e.target.value = '';
         }}
       />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '10px 16px', borderBottom: '1px solid #dde3f5', flexWrap: 'wrap' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 16,
+          padding: '12px 18px',
+          backgroundColor: '#fff',
+          borderBottom: '1px solid #dde3f5',
+          flexWrap: 'wrap',
+        }}
+      >
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: '#5b6485' }}>
           File name
-          <input value={filename} onChange={(e) => setFilename(e.target.value)} style={{ padding: '7px 9px', borderRadius: 6, border: '1px solid #c3cdf0', fontSize: 13 }} maxLength={100} />
+          <input
+            value={filename}
+            onChange={(e) => setFilename(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #c3cdf0', fontSize: 13 }}
+            maxLength={100}
+          />
         </label>
-        <button type="button" onClick={() => pdfInputRef.current?.click()} style={secondaryButtonStyle}>
+        <button type="button" className="pk-btn" onClick={() => pdfInputRef.current?.click()} style={secondaryButtonStyle}>
           Open another PDF
         </button>
         <input
@@ -308,7 +323,13 @@ export function PdfEditorTool() {
             e.target.value = '';
           }}
         />
-        <button type="button" onClick={handleExport} disabled={isExporting} style={{ ...primaryButtonStyle, marginLeft: 'auto' }}>
+        <button
+          type="button"
+          className="pk-btn pk-btn-primary"
+          onClick={handleExport}
+          disabled={isExporting}
+          style={{ ...primaryButtonStyle, marginLeft: 'auto' }}
+        >
           <DownloadIcon size={16} />
           {isExporting ? 'Exporting…' : 'Export PDF'}
         </button>
@@ -317,7 +338,7 @@ export function PdfEditorTool() {
       {error && (
         <div
           role="alert"
-          style={{ backgroundColor: '#fdecee', color: '#b42334', border: '1px solid #f3c4cb', borderRadius: 8, padding: '8px 14px', margin: '10px 16px 0', fontSize: 13 }}
+          style={{ backgroundColor: '#fdecee', color: '#b42334', border: '1px solid #f3c4cb', borderRadius: 10, padding: '9px 15px', margin: '10px 16px 0', fontSize: 13 }}
         >
           {error}
         </div>
@@ -345,7 +366,7 @@ export function PdfEditorTool() {
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
         <PageThumbnailList pages={pages} currentPageId={currentPage?.id ?? ''} onSelect={setCurrentPageId} onDelete={deletePage} />
-        <div style={{ flex: 1, overflow: 'auto', padding: 28, display: 'flex', justifyContent: 'center', backgroundColor: '#e7ecfb' }}>
+        <div style={{ flex: 1, overflow: 'auto', padding: 32, display: 'flex', justifyContent: 'center', backgroundColor: '#e7ecfb' }}>
           {currentPage && (
             <div style={{ width: '100%', maxWidth: 760 }}>
               <PageCanvasEditor
@@ -379,22 +400,23 @@ const primaryButtonStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 8,
-  padding: '9px 16px',
-  borderRadius: 8,
+  padding: '10px 18px',
+  borderRadius: 9,
   border: 'none',
   background: 'linear-gradient(135deg, #6d5bff 0%, #097f8f 100%)',
   color: '#fff',
   fontWeight: 700,
   fontSize: 13.5,
   cursor: 'pointer',
+  boxShadow: '0 6px 16px rgba(109,91,255,0.28)',
 };
 
 const secondaryButtonStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 6,
-  padding: '9px 14px',
-  borderRadius: 8,
+  padding: '10px 16px',
+  borderRadius: 9,
   border: '1px solid #c3cdf0',
   backgroundColor: '#fff',
   color: '#3c4266',

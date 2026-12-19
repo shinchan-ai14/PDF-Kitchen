@@ -37,18 +37,26 @@ interface EditorToolbarProps {
 // 4.5:1 text minimum. This darker shade clears it with room to spare.
 const ACTIVE_TEXT = '#5a46e0';
 
+const DIVIDER_STYLE: React.CSSProperties = {
+  width: 1,
+  alignSelf: 'stretch',
+  backgroundColor: '#e7e9f6',
+  margin: '2px 0',
+};
+
 const toolButtonStyle = (active: boolean): React.CSSProperties => ({
   display: 'flex',
   alignItems: 'center',
   gap: 6,
   padding: '8px 12px',
-  borderRadius: 7,
+  borderRadius: 8,
   border: active ? '1px solid #6d5bff' : '1px solid transparent',
   backgroundColor: active ? '#eef0ff' : 'transparent',
   color: active ? ACTIVE_TEXT : '#3c4266',
   fontSize: 13,
   fontWeight: 600,
   cursor: 'pointer',
+  boxShadow: active ? '0 2px 6px rgba(109,91,255,0.18)' : 'none',
 });
 
 export function EditorToolbar({
@@ -73,30 +81,36 @@ export function EditorToolbar({
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
-        gap: 16,
+        gap: 14,
         padding: '10px 16px',
         borderBottom: '1px solid #dde3f5',
         backgroundColor: '#fff',
       }}
     >
       <div role="group" aria-label="Editing tools" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        <button type="button" aria-pressed={tool === 'select'} style={toolButtonStyle(tool === 'select')} onClick={() => onToolChange('select')}>
+        <button type="button" className="pk-btn" aria-pressed={tool === 'select'} style={toolButtonStyle(tool === 'select')} onClick={() => onToolChange('select')}>
           <SelectIcon size={15} /> Select
         </button>
-        <button type="button" aria-pressed={tool === 'text'} style={toolButtonStyle(tool === 'text')} onClick={() => onToolChange('text')}>
+        <button type="button" className="pk-btn" aria-pressed={tool === 'text'} style={toolButtonStyle(tool === 'text')} onClick={() => onToolChange('text')}>
           <TextToolIcon size={15} /> Add text
         </button>
-        <button type="button" aria-pressed={tool === 'image'} style={toolButtonStyle(tool === 'image')} onClick={() => onToolChange('image')}>
+        <button type="button" className="pk-btn" aria-pressed={tool === 'image'} style={toolButtonStyle(tool === 'image')} onClick={() => onToolChange('image')}>
           <ImageToolIcon size={15} /> Add photo
         </button>
-        <button type="button" aria-pressed={tool === 'shape'} style={toolButtonStyle(tool === 'shape')} onClick={() => onToolChange('shape')}>
+        <button type="button" className="pk-btn" aria-pressed={tool === 'shape'} style={toolButtonStyle(tool === 'shape')} onClick={() => onToolChange('shape')}>
           <ShapesIcon size={15} /> Add shape
         </button>
-        <button type="button" onClick={onInsertPage} style={flatIconButtonStyle}>
+      </div>
+
+      <div aria-hidden="true" style={DIVIDER_STYLE} />
+
+      <div style={{ display: 'flex', gap: 4 }}>
+        <button type="button" className="pk-btn" onClick={onInsertPage} style={flatIconButtonStyle}>
           <InsertPageIcon size={15} /> Insert page
         </button>
         <button
           type="button"
+          className="pk-btn"
           onClick={onUndo}
           disabled={!canUndo}
           style={{ ...flatIconButtonStyle, opacity: canUndo ? 1 : 0.45, cursor: canUndo ? 'pointer' : 'default' }}
@@ -106,7 +120,7 @@ export function EditorToolbar({
       </div>
 
       {tool === 'shape' && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="pk-panel-in" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <ShapeKindPicker value={shapeKind} onChange={onShapeKindChange} />
           <ColorSwatchRow color={shapeColor} onChange={onShapeColorChange} label="Color" />
         </div>
@@ -117,14 +131,14 @@ export function EditorToolbar({
       )}
 
       {selectedOverlay && (
-        <div role="group" aria-label="Selected element" style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
-          <button type="button" aria-label="Bring to front" onClick={onBringToFront} style={flatIconButtonStyle}>
+        <div role="group" aria-label="Selected element" className="pk-panel-in" style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+          <button type="button" className="pk-btn" aria-label="Bring to front" onClick={onBringToFront} style={flatIconButtonStyle}>
             <LayerFrontIcon size={15} />
           </button>
-          <button type="button" aria-label="Send to back" onClick={onSendToBack} style={flatIconButtonStyle}>
+          <button type="button" className="pk-btn" aria-label="Send to back" onClick={onSendToBack} style={flatIconButtonStyle}>
             <LayerBackIcon size={15} />
           </button>
-          <button type="button" onClick={onDeleteSelected} style={{ ...flatIconButtonStyle, color: '#b42334' }}>
+          <button type="button" className="pk-btn" onClick={onDeleteSelected} style={{ ...flatIconButtonStyle, color: '#b42334' }}>
             <TrashIcon size={15} /> Delete
           </button>
         </div>
@@ -137,7 +151,7 @@ function TextOverlayControls({ overlay, onUpdate }: { overlay: TextOverlay; onUp
   const MIN_BOX_SIZE = 16;
 
   return (
-    <div role="group" aria-label="Text properties" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+    <div role="group" aria-label="Text properties" className="pk-panel-in" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
       <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#5b6485' }}>
         Size
         <input
@@ -156,11 +170,12 @@ function TextOverlayControls({ overlay, onUpdate }: { overlay: TextOverlay; onUp
               height: Math.max(MIN_BOX_SIZE, overlay.height * scale),
             });
           }}
-          style={{ width: 52, padding: '5px 6px', borderRadius: 6, border: '1px solid #c3cdf0' }}
+          style={{ width: 54, padding: '6px 7px', borderRadius: 7, border: '1px solid #c3cdf0' }}
         />
       </label>
       <button
         type="button"
+        className="pk-btn"
         aria-label="Bold"
         aria-pressed={overlay.fontWeight === 'bold'}
         onClick={() => onUpdate({ fontWeight: overlay.fontWeight === 'bold' ? 'normal' : 'bold' })}
@@ -172,6 +187,7 @@ function TextOverlayControls({ overlay, onUpdate }: { overlay: TextOverlay; onUp
         <button
           key={align}
           type="button"
+          className="pk-btn"
           aria-label={`Align ${align}`}
           aria-pressed={overlay.align === align}
           onClick={() => onUpdate({ align })}
@@ -189,8 +205,8 @@ const flatIconButtonStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 5,
-  padding: '7px 9px',
-  borderRadius: 6,
+  padding: '7px 10px',
+  borderRadius: 7,
   border: '1px solid #dde3f5',
   backgroundColor: '#fff',
   color: '#3c4266',

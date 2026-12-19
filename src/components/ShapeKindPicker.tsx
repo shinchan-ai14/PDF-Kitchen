@@ -21,6 +21,7 @@ export function ShapeKindPicker({ value, onChange }: ShapeKindPickerProps) {
         <button
           key={kind}
           type="button"
+          className="pk-btn"
           aria-label={label}
           aria-pressed={value === kind}
           title={label}
@@ -31,10 +32,11 @@ export function ShapeKindPicker({ value, onChange }: ShapeKindPickerProps) {
             justifyContent: 'center',
             width: 30,
             height: 30,
-            borderRadius: 6,
+            borderRadius: 7,
             border: value === kind ? '1px solid #6d5bff' : '1px solid #dde3f5',
             backgroundColor: value === kind ? '#eef0ff' : '#fff',
             color: value === kind ? '#5a46e0' : '#3c4266',
+            boxShadow: value === kind ? '0 2px 6px rgba(109,91,255,0.18)' : 'none',
             cursor: 'pointer',
           }}
         >

@@ -13,14 +13,15 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
   return (
     <div
       style={{
-        width: 148,
+        width: 156,
         flexShrink: 0,
         borderRight: '1px solid #dde3f5',
+        backgroundColor: '#fafbff',
         overflowY: 'auto',
-        padding: 12,
+        padding: 14,
         display: 'flex',
         flexDirection: 'column',
-        gap: 10,
+        gap: 12,
       }}
     >
       {pages.map((page) => {
@@ -28,16 +29,18 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
         return (
           <div
             key={page.id}
+            className="pk-card"
             onClick={() => onSelect(page.id)}
             role="button"
             tabIndex={0}
             style={{
               position: 'relative',
               border: isActive ? '2px solid #6d5bff' : '1px solid #dde3f5',
-              borderRadius: 6,
+              borderRadius: 9,
               overflow: 'hidden',
               cursor: 'pointer',
               backgroundColor: '#fff',
+              boxShadow: isActive ? '0 6px 16px rgba(109,91,255,0.25)' : '0 2px 6px rgba(30,35,64,0.06)',
             }}
           >
             <img src={page.baseImage} alt={`Page ${page.pageNumber} thumbnail`} style={{ width: '100%', display: 'block' }} />
@@ -47,10 +50,10 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
                 bottom: 0,
                 left: 0,
                 right: 0,
-                backgroundColor: 'rgba(30,35,64,0.65)',
+                backgroundColor: 'rgba(30,35,64,0.7)',
                 color: '#fff',
                 fontSize: 11,
-                padding: '2px 6px',
+                padding: '3px 7px',
                 display: 'flex',
                 justifyContent: 'space-between',
               }}
@@ -61,6 +64,7 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
             {pages.length > 1 && (
               <button
                 type="button"
+                className="pk-btn"
                 aria-label={`Remove page ${page.pageNumber}`}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -68,13 +72,13 @@ export function PageThumbnailList({ pages, currentPageId, onSelect, onDelete }: 
                 }}
                 style={{
                   position: 'absolute',
-                  top: 4,
-                  right: 4,
-                  width: 18,
-                  height: 18,
+                  top: 5,
+                  right: 5,
+                  width: 19,
+                  height: 19,
                   borderRadius: '50%',
                   border: 'none',
-                  backgroundColor: 'rgba(30,35,64,0.65)',
+                  backgroundColor: 'rgba(30,35,64,0.7)',
                   color: '#fff',
                   cursor: 'pointer',
                   display: 'flex',

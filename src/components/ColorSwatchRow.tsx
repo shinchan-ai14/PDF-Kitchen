@@ -34,15 +34,17 @@ function ColorSwatch({ color, active, onClick }: { color: string; active: boolea
   return (
     <button
       type="button"
+      className="pk-btn"
       aria-label={`Use ${color}`}
       aria-pressed={active}
       onClick={onClick}
       style={{
-        width: 20,
-        height: 20,
+        width: 21,
+        height: 21,
         borderRadius: '50%',
         backgroundColor: color,
         border: active ? '2px solid #6d5bff' : '1px solid #c3cdf0',
+        boxShadow: active ? '0 0 0 2px #eef0ff' : 'none',
         cursor: 'pointer',
         padding: 0,
         flexShrink: 0,

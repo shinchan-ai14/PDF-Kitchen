@@ -25,6 +25,7 @@ export function ResizeHandles({ overlay, onResizeStart, onDelete }: ResizeHandle
             borderRadius: '50%',
             backgroundColor: '#fff',
             border: '1.5px solid #6d5bff',
+            boxShadow: '0 2px 5px rgba(30,35,64,0.25)',
             cursor: `${handle}-resize`,
             top: handle.includes('n') ? -6 : undefined,
             bottom: handle.includes('s') ? -6 : undefined,

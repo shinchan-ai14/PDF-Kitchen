@@ -159,7 +159,7 @@ export function ImageToPdfTool() {
   const isCreateDisabled = images.length === 0 || isBuilding;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: 24, maxWidth: 980, margin: '0 auto', width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22, padding: '28px 24px', maxWidth: 980, margin: '0 auto', width: '100%' }}>
       <input
         ref={fileInputRef}
         type="file"
@@ -202,25 +202,41 @@ export function ImageToPdfTool() {
         tabIndex={0}
         aria-label={`Drop photos here, or activate to choose files. JPG or PNG, up to ${MAX_IMAGES} photos.`}
         style={{
-          border: `1.5px dashed ${dragOver ? '#6d5bff' : '#c3cdf0'}`,
-          borderRadius: 10,
-          padding: '28px 20px',
+          border: `2px dashed ${dragOver ? '#6d5bff' : '#c3cdf0'}`,
+          borderRadius: 14,
+          padding: '42px 20px',
           textAlign: 'center',
           cursor: 'pointer',
           backgroundColor: dragOver ? '#eef0ff' : '#fff',
           color: '#5b6485',
-          transition: 'background-color 120ms ease, border-color 120ms ease',
+          boxShadow: dragOver ? '0 10px 26px rgba(109,91,255,0.18)' : '0 4px 14px rgba(30,35,64,0.05)',
+          transition: 'background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease',
+          transform: dragOver ? 'scale(1.01)' : 'scale(1)',
         }}
       >
-        <UploadIcon size={26} style={{ margin: '0 auto 10px', color: '#6d5bff' }} />
-        <div style={{ fontWeight: 600, color: '#1e2340', fontSize: 15 }}>Drop photos here, or click to add</div>
-        <div style={{ fontSize: 12.5, marginTop: 4 }}>JPG or PNG, up to {MAX_IMAGES} photos</div>
+        <div
+          aria-hidden="true"
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #eef0ff 0%, #e6f8fa 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 14px',
+          }}
+        >
+          <UploadIcon size={24} style={{ color: '#6d5bff' }} />
+        </div>
+        <div style={{ fontWeight: 700, color: '#1e2340', fontSize: 16 }}>Drop photos here, or click to add</div>
+        <div style={{ fontSize: 13, marginTop: 5 }}>JPG or PNG, up to {MAX_IMAGES} photos</div>
       </div>
 
       {error && (
         <div
           role="alert"
-          style={{ backgroundColor: '#fdecee', color: '#b42334', border: '1px solid #f3c4cb', borderRadius: 8, padding: '10px 14px', fontSize: 13.5 }}
+          style={{ backgroundColor: '#fdecee', color: '#b42334', border: '1px solid #f3c4cb', borderRadius: 10, padding: '11px 15px', fontSize: 13.5 }}
         >
           {error}
         </div>
@@ -233,7 +249,7 @@ export function ImageToPdfTool() {
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-            gap: 14,
+            gap: 16,
           }}
         >
           {images.map((img, index) => (
@@ -257,7 +273,16 @@ export function ImageToPdfTool() {
         </div>
       )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-end', borderTop: '1px solid #dde3f5', paddingTop: 18 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 20,
+          alignItems: 'flex-end',
+          borderTop: '1px solid #dde3f5',
+          paddingTop: 20,
+        }}
+      >
         <label style={fieldLabelStyle}>
           Page size
           <select
@@ -276,7 +301,7 @@ export function ImageToPdfTool() {
         </label>
 
         {pageSize !== 'fit' && (
-          <label style={fieldLabelStyle}>
+          <label style={fieldLabelStyle} className="pk-panel-in">
             Margin
             <select value={margin} onChange={(e) => setMargin(Number(e.target.value))} style={selectStyle}>
               <option value={0}>None</option>
@@ -293,20 +318,22 @@ export function ImageToPdfTool() {
 
         <button
           type="button"
+          className="pk-btn pk-btn-primary"
           onClick={handleCreatePdf}
           disabled={isCreateDisabled}
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            padding: '11px 20px',
-            borderRadius: 8,
+            padding: '12px 22px',
+            borderRadius: 10,
             border: 'none',
             background: isCreateDisabled ? '#c7c2f5' : 'linear-gradient(135deg, #6d5bff 0%, #097f8f 100%)',
             color: isCreateDisabled ? '#1e2340' : '#fff',
             fontWeight: 700,
             fontSize: 14,
             cursor: isCreateDisabled ? 'default' : 'pointer',
+            boxShadow: isCreateDisabled ? 'none' : '0 6px 16px rgba(109,91,255,0.28)',
           }}
         >
           <DownloadIcon size={16} />
@@ -329,8 +356,8 @@ const fieldLabelStyle: React.CSSProperties = {
 };
 
 const selectStyle: React.CSSProperties = {
-  padding: '9px 10px',
-  borderRadius: 7,
+  padding: '10px 11px',
+  borderRadius: 8,
   border: '1px solid #c3cdf0',
   fontSize: 13.5,
   color: '#1e2340',

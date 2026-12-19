@@ -357,7 +357,7 @@ export function PageCanvasEditor({
         width: '100%',
         aspectRatio: `${page.rasterWidth} / ${page.rasterHeight}`,
         backgroundColor: '#fff',
-        boxShadow: '0 1px 4px rgba(30,35,64,0.18)',
+        boxShadow: '0 10px 32px rgba(30,35,64,0.16)',
         overflow: 'hidden',
         cursor,
         userSelect: 'none',

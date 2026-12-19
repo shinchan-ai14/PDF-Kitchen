@@ -28,16 +28,17 @@ export function UndoSnackbar({ action, onDismiss, durationMs = 6000 }: UndoSnack
       style={{
         position: 'fixed',
         left: '50%',
-        bottom: 24,
+        bottom: 26,
         transform: 'translateX(-50%)',
+        animation: 'pk-snackbar-in 200ms ease',
         background: 'linear-gradient(135deg, #1e2340 0%, #3730a3 100%)',
         color: '#eef1fb',
-        borderRadius: 8,
-        padding: '10px 10px 10px 16px',
+        borderRadius: 10,
+        padding: '11px 11px 11px 18px',
         display: 'flex',
         alignItems: 'center',
-        gap: 16,
-        boxShadow: '0 6px 20px rgba(0,0,0,0.25)',
+        gap: 18,
+        boxShadow: '0 10px 28px rgba(16,18,40,0.4)',
         fontSize: 13.5,
         zIndex: 1000,
         maxWidth: 'calc(100vw - 32px)',
@@ -46,19 +47,20 @@ export function UndoSnackbar({ action, onDismiss, durationMs = 6000 }: UndoSnack
       <span>{action.message}</span>
       <button
         type="button"
+        className="pk-btn"
         onClick={() => {
           action.undo();
           onDismiss();
         }}
         style={{
-          background: 'none',
+          background: 'rgba(255,255,255,0.08)',
           border: 'none',
           color: '#5ad1e8',
           fontWeight: 700,
           fontSize: 13.5,
           cursor: 'pointer',
-          padding: '6px 10px',
-          borderRadius: 6,
+          padding: '7px 12px',
+          borderRadius: 7,
         }}
       >
         Undo
