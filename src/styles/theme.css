@@ -1,0 +1,84 @@
+/* PDF Kitchen theme variables — light and dark modes (cool gradient palette) */
+
+:root,
+[data-theme='light'] {
+  --pk-bg: #eef1fb;
+  --pk-surface: #ffffff;
+  --pk-text: #1e2340;
+  --pk-text-secondary: #5b6485;
+  --pk-border: #dde3f5;
+  --pk-border-hover: #c3cdf0;
+  --pk-primary: #6d5bff;
+  --pk-primary-hover: #5a46e0;
+  --pk-primary-gradient: linear-gradient(135deg, #6d5bff 0%, #097f8f 100%);
+  --pk-error-bg: #fdecee;
+  --pk-error-text: #b42334;
+  --pk-error-border: #f3c4cb;
+  --pk-muted: #c7c2f5;
+  --pk-shadow: rgba(30, 35, 64, 0.18);
+  --pk-overlay-bg: rgba(30, 35, 64, 0.65);
+  --pk-overlay-text: #ffffff;
+  --pk-canvas-bg: #e7ecfb;
+  --pk-input-bg: #ffffff;
+  --pk-input-text: #1e2340;
+  --pk-input-border: #c3cdf0;
+  --pk-toolbar-bg: #ffffff;
+  --pk-snackbar-bg: linear-gradient(135deg, #1e2340 0%, #3730a3 100%);
+  --pk-snackbar-text: #eef1fb;
+}
+
+[data-theme='dark'] {
+  --pk-bg: #0b0f1f;
+  --pk-surface: #141a2e;
+  --pk-text: #eef1ff;
+  --pk-text-secondary: #9aa3c7;
+  --pk-border: #262c48;
+  --pk-border-hover: #35406b;
+  --pk-primary: #8b7bff;
+  --pk-primary-hover: #a594ff;
+  --pk-primary-gradient: linear-gradient(135deg, #8b7bff 0%, #36d6e8 100%);
+  --pk-error-bg: #2d1420;
+  --pk-error-text: #ff8fa3;
+  --pk-error-border: #5c1a2c;
+  --pk-muted: #3a3568;
+  --pk-shadow: rgba(0, 0, 0, 0.5);
+  --pk-overlay-bg: rgba(10, 12, 26, 0.72);
+  --pk-overlay-text: #ffffff;
+  --pk-canvas-bg: #10152a;
+  --pk-input-bg: #1a2036;
+  --pk-input-text: #eef1ff;
+  --pk-input-border: #35406b;
+  --pk-toolbar-bg: #141a2e;
+  --pk-snackbar-bg: linear-gradient(135deg, #1e2340 0%, #5a46e0 100%);
+  --pk-snackbar-text: #eef1ff;
+}
+
+/* The app title's gradient text. Kept as a class (rather than an inline
+   style) so it can be safely overridden below for users who need forced
+   (high-contrast) colors — gradients and background-clip text are stripped
+   in that mode, which would otherwise leave the title fully transparent
+   and invisible. */
+.pk-title-gradient {
+  background: var(--pk-primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+@media (forced-colors: active) {
+  .pk-title-gradient {
+    background: none;
+    -webkit-text-fill-color: CanvasText;
+    color: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}
