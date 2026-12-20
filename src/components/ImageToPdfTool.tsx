@@ -312,9 +312,9 @@ export function ImageToPdfTool() {
             style={selectStyle}
           >
             <option value="fit">Fit to each photo</option>
-            <option value="a4">A4</option>
-            <option value="letter">US Letter</option>
-            <option value="square">Square</option>
+            <option value="a4">A4 (210 × 297 mm)</option>
+            <option value="letter">US Letter (8.5 × 11 in)</option>
+            <option value="square">Square (9.7 × 9.7 in)</option>
           </select>
         </label>
 

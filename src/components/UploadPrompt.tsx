@@ -9,8 +9,6 @@ interface UploadPromptProps {
   onFile: (file: File) => void;
 }
 
-const FEATURES = ['Runs locally in your browser', 'Text, photos & shapes', 'Multi-step Undo'];
-
 export function UploadPrompt({ isLoading, error, inputRef, onFile }: UploadPromptProps) {
   const [dragOver, setDragOver] = useState(false);
 
@@ -108,24 +106,6 @@ export function UploadPrompt({ isLoading, error, inputRef, onFile }: UploadPromp
             </div>
             <div style={{ fontSize: 13.5, marginTop: 6, color: 'var(--pk-text-secondary)' }}>
               Up to 40 MB &middot; 60 pages
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 22 }}>
-              {FEATURES.map((label) => (
-                <span
-                  key={label}
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    padding: '5px 10px',
-                    borderRadius: 999,
-                    backgroundColor: 'var(--pk-pill-bg)',
-                    color: 'var(--pk-pill-text)',
-                    border: '1px solid var(--pk-divider)',
-                  }}
-                >
-                  {label}
-                </span>
-              ))}
             </div>
           </>
         )}

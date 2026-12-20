@@ -53,20 +53,20 @@ export const App = () => {
           />
           <div>
             <h1
-              className="pk-title-gradient"
               style={{
-                fontFamily: 'Georgia, "Times New Roman", serif',
+                fontFamily: '"Poppins", "Trebuchet MS", "Segoe UI", sans-serif',
                 fontSize: 20,
-                fontWeight: 700,
+                fontWeight: 800,
                 margin: 0,
                 lineHeight: 1.1,
                 letterSpacing: '-0.01em',
+                color: '#ef2b2b',
               }}
             >
               PDF Kitchen
             </h1>
             <div className="pk-header-subtitle" style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--pk-text-muted)', letterSpacing: '0.02em' }}>
-              Private browser PDF studio
+              Your PDFs, Perfectly Served
             </div>
           </div>
         </div>
