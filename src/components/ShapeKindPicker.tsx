@@ -1,6 +1,6 @@
 // Lets the user pick which shape the shape tool will draw next.
 import type { ShapeKind } from '../types/editor';
-import { EllipseShapeIcon, LineShapeIcon, RectangleShapeIcon, TriangleShapeIcon } from './icons';
+import { ArrowShapeIcon, EllipseShapeIcon, LineShapeIcon, RectangleShapeIcon, TriangleShapeIcon } from './icons';
 
 interface ShapeKindPickerProps {
   value: ShapeKind;
@@ -12,6 +12,7 @@ const SHAPE_OPTIONS: { kind: ShapeKind; label: string; Icon: typeof RectangleSha
   { kind: 'ellipse', label: 'Ellipse', Icon: EllipseShapeIcon },
   { kind: 'triangle', label: 'Triangle', Icon: TriangleShapeIcon },
   { kind: 'line', label: 'Line', Icon: LineShapeIcon },
+  { kind: 'arrow', label: 'Arrow', Icon: ArrowShapeIcon },
 ];
 
 export function ShapeKindPicker({ value, onChange }: ShapeKindPickerProps) {

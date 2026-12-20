@@ -239,3 +239,95 @@ export function UndoIcon({ size = 16, style }: IconProps) {
     </svg>
   );
 }
+
+export function RedoIcon({ size = 16, style }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={{ ...base(size), ...style }} aria-hidden="true">
+      <path
+        d="M17 9h3V6"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19.5 9.5A8 8 0 1012 20"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function DrawIcon({ size = 16, style }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={{ ...base(size), ...style }} aria-hidden="true">
+      <path
+        d="M4 20l4.2-.8L19.1 8.3a1.8 1.8 0 000-2.5l-.9-.9a1.8 1.8 0 00-2.5 0L4.8 15.8 4 20z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path d="M13.5 6.8l3.7 3.7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function HighlighterIcon({ size = 16, style }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={{ ...base(size), ...style }} aria-hidden="true">
+      <path
+        d="M15.5 4.5l4 4L10 18l-5.5 1.5L6 14l9.5-9.5z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path d="M4 21h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+    </svg>
+  );
+}
+
+export function ArrowShapeIcon({ size = 16, style }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={{ ...base(size), ...style }} aria-hidden="true">
+      <path d="M4 20L19 5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      <path d="M11 5h8v8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function DuplicateIcon({ size = 16, style }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={{ ...base(size), ...style }} aria-hidden="true">
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M15.5 8.5V6a1.5 1.5 0 00-1.5-1.5H6A1.5 1.5 0 004.5 6v8A1.5 1.5 0 006 15.5h2.5" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
+  );
+}
+
+export function RotateRightIcon({ size = 16, style }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={{ ...base(size), ...style }} aria-hidden="true">
+      <path d="M20 12a8 8 0 11-2.34-5.66L20 8.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 4v4.5h-4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function DuplicatePageIcon({ size = 16, style }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={{ ...base(size), ...style }} aria-hidden="true">
+      <rect x="8.5" y="5.5" width="11" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M15.5 5.5V4.5A1.5 1.5 0 0014 3H6a1.5 1.5 0 00-1.5 1.5v12A1.5 1.5 0 006 18h2.5" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+export function ClearIcon({ size = 16, style }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={{ ...base(size), ...style }} aria-hidden="true">
+      <path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v5M14 11v5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

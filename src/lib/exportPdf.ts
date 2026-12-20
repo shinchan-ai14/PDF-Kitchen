@@ -2,6 +2,7 @@
 import { PDFDocument } from 'pdf-lib';
 import { downloadFile } from './download';
 import { safePdfFilename } from './validation';
+import { buildCanvasFont, TEXT_LINE_HEIGHT } from './measureText';
 import type { EditorPage, Overlay } from '../types/editor';
 
 export type PageSizeOption = 'fit' | 'a4' | 'letter' | 'square';
@@ -118,37 +119,131 @@ function wrapLine(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 
 function drawShape(ctx: CanvasRenderingContext2D, overlay: Extract<Overlay, { type: 'shape' }>): void {
   ctx.save();
+  ctx.globalAlpha = overlay.opacity ?? 1;
   ctx.fillStyle = overlay.color;
-  const { x, y, width, height } = overlay;
+  ctx.strokeStyle = overlay.color;
+  const { x, y, width, height, strokeOnly } = overlay;
+  const safeW = Math.max(1, width);
+  const safeH = Math.max(1, height);
+  const outlineStroke = Math.max(2, Math.min(safeW, safeH) * 0.045);
+
   switch (overlay.shape) {
     case 'rectangle':
-      ctx.fillRect(x, y, width, height);
+      if (strokeOnly) {
+        const half = outlineStroke / 2;
+        ctx.lineWidth = outlineStroke;
+        ctx.strokeRect(x + half, y + half, Math.max(1, safeW - outlineStroke), Math.max(1, safeH - outlineStroke));
+      } else {
+        ctx.fillRect(x, y, width, height);
+      }
       break;
     case 'ellipse':
       ctx.beginPath();
-      ctx.ellipse(x + width / 2, y + height / 2, Math.max(width, 0.01) / 2, Math.max(height, 0.01) / 2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (strokeOnly) {
+        const half = outlineStroke / 2;
+        ctx.lineWidth = outlineStroke;
+        ctx.ellipse(
+          x + safeW / 2,
+          y + safeH / 2,
+          Math.max(0.5, safeW / 2 - half),
+          Math.max(0.5, safeH / 2 - half),
+          0,
+          0,
+          Math.PI * 2,
+        );
+        ctx.stroke();
+      } else {
+        ctx.ellipse(x + width / 2, y + height / 2, Math.max(width, 0.01) / 2, Math.max(height, 0.01) / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       break;
     case 'triangle':
       ctx.beginPath();
-      ctx.moveTo(x + width / 2, y);
-      ctx.lineTo(x, y + height);
-      ctx.lineTo(x + width, y + height);
-      ctx.closePath();
-      ctx.fill();
+      if (strokeOnly) {
+        const pad = outlineStroke;
+        ctx.lineWidth = outlineStroke;
+        ctx.lineJoin = 'round';
+        ctx.moveTo(x + safeW / 2, y + pad);
+        ctx.lineTo(x + pad, y + Math.max(pad, safeH - pad / 2));
+        ctx.lineTo(x + Math.max(pad, safeW - pad), y + Math.max(pad, safeH - pad / 2));
+        ctx.closePath();
+        ctx.stroke();
+      } else {
+        ctx.moveTo(x + width / 2, y);
+        ctx.lineTo(x, y + height);
+        ctx.lineTo(x + width, y + height);
+        ctx.closePath();
+        ctx.fill();
+      }
       break;
-    case 'line':
-      ctx.strokeStyle = overlay.color;
-      ctx.lineWidth = Math.max(2, Math.min(width, height) * 0.06);
+    case 'line': {
+      const lineWidth = Math.max(2, Math.min(safeW, safeH) * 0.06);
+      const pad = Math.min(lineWidth, Math.min(safeW, safeH) / 4);
+      ctx.lineWidth = lineWidth;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + width, y + height);
+      ctx.moveTo(x + pad, y + pad);
+      ctx.lineTo(x + Math.max(pad, safeW - pad), y + Math.max(pad, safeH - pad));
       ctx.stroke();
       break;
+    }
+    case 'arrow': {
+      const lineWidth = Math.max(2, Math.min(safeW, safeH) * 0.06);
+      const pad = Math.min(lineWidth, Math.min(safeW, safeH) / 4);
+      const x1 = x + pad;
+      const y1 = y + pad;
+      const x2 = x + Math.max(pad, safeW - pad);
+      const y2 = y + Math.max(pad, safeH - pad);
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const headLen = Math.max(10, Math.min(44, Math.hypot(x2 - x1, y2 - y1) * 0.25));
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.stroke();
+      break;
+    }
     default:
       break;
   }
+  ctx.restore();
+}
+
+function drawStroke(ctx: CanvasRenderingContext2D, overlay: Extract<Overlay, { type: 'draw' }>): void {
+  if (overlay.points.length === 0) return;
+  ctx.save();
+  ctx.globalAlpha = overlay.opacity ?? 1;
+  ctx.strokeStyle = overlay.color;
+  ctx.fillStyle = overlay.color;
+  ctx.lineWidth = Math.max(1, overlay.strokeWidth);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const toX = (px: number) => overlay.x + px * overlay.width;
+  const toY = (py: number) => overlay.y + py * overlay.height;
+
+  if (overlay.points.length === 1) {
+    const p = overlay.points[0];
+    ctx.beginPath();
+    ctx.arc(toX(p.x), toY(p.y), Math.max(0.5, overlay.strokeWidth / 2), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(toX(overlay.points[0].x), toY(overlay.points[0].y));
+  for (let i = 1; i < overlay.points.length; i += 1) {
+    ctx.lineTo(toX(overlay.points[i].x), toY(overlay.points[i].y));
+  }
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -157,17 +252,29 @@ async function drawOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): Pro
     drawShape(ctx, overlay);
     return;
   }
+  if (overlay.type === 'draw') {
+    drawStroke(ctx, overlay);
+    return;
+  }
   if (overlay.type === 'image') {
     const img = await loadImage(overlay.src);
+    ctx.save();
+    ctx.globalAlpha = overlay.opacity ?? 1;
     ctx.drawImage(img, overlay.x, overlay.y, overlay.width, overlay.height);
+    ctx.restore();
     return;
   }
   ctx.save();
+  ctx.globalAlpha = overlay.opacity ?? 1;
+  if (overlay.backgroundColor) {
+    ctx.fillStyle = overlay.backgroundColor;
+    ctx.fillRect(overlay.x, overlay.y, overlay.width, overlay.height);
+  }
   ctx.fillStyle = overlay.color;
-  ctx.font = `${overlay.fontWeight} ${overlay.fontSize}px Arial, Helvetica, sans-serif`;
+  ctx.font = buildCanvasFont(overlay.fontSize, overlay.fontWeight, overlay.fontStyle ?? 'normal', overlay.fontFamily ?? 'sans');
   ctx.textBaseline = 'top';
   ctx.textAlign = overlay.align;
-  const lineHeight = overlay.fontSize * 1.3;
+  const lineHeight = overlay.fontSize * TEXT_LINE_HEIGHT;
   const anchorX =
     overlay.align === 'left'
       ? overlay.x
@@ -179,7 +286,19 @@ async function drawOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): Pro
   for (const paragraph of overlay.text.split('\n')) {
     const wrapped = wrapLine(ctx, paragraph, overlay.width);
     for (const line of wrapped) {
-      ctx.fillText(line, anchorX, overlay.y + lineIndex * lineHeight);
+      const lineY = overlay.y + lineIndex * lineHeight;
+      ctx.fillText(line, anchorX, lineY);
+      if (overlay.underline && line.length > 0) {
+        const textWidth = ctx.measureText(line).width;
+        const startX =
+          overlay.align === 'left'
+            ? anchorX
+            : overlay.align === 'right'
+              ? anchorX - textWidth
+              : anchorX - textWidth / 2;
+        const thickness = Math.max(1, overlay.fontSize * 0.065);
+        ctx.fillRect(startX, lineY + overlay.fontSize * 1.05, textWidth, thickness);
+      }
       lineIndex += 1;
     }
   }

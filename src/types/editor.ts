@@ -1,6 +1,8 @@
-// Shared types for the PDF editor (add/edit text, add photos, add shapes).
+// Shared types for the PDF editor (add/edit text, add photos, add shapes, freehand draw/highlight).
 
-export type OverlayType = 'text' | 'image' | 'shape';
+export type OverlayType = 'text' | 'image' | 'shape' | 'draw';
+
+export type FontFamilyKey = 'sans' | 'serif' | 'mono';
 
 export interface BaseOverlay {
   id: string;
@@ -10,6 +12,8 @@ export interface BaseOverlay {
   y: number;
   width: number;
   height: number;
+  /** 0..1 opacity; defaults to 1 when omitted. */
+  opacity?: number;
 }
 
 export interface TextOverlay extends BaseOverlay {
@@ -18,6 +22,10 @@ export interface TextOverlay extends BaseOverlay {
   fontSize: number;
   color: string;
   fontWeight: 'normal' | 'bold';
+  fontStyle?: 'normal' | 'italic';
+  underline?: boolean;
+  fontFamily?: FontFamilyKey;
+  backgroundColor?: string;
   align: 'left' | 'center' | 'right';
 }
 
@@ -26,24 +34,39 @@ export interface ImageOverlay extends BaseOverlay {
   src: string; // data URL
 }
 
-/** A rectangle, ellipse, triangle, or line — also used to cover/remove unwanted content. */
-export type ShapeKind = 'rectangle' | 'ellipse' | 'triangle' | 'line';
+/** Shapes (rectangle, ellipse, triangle, line, arrow) — also used to cover/annotate content. */
+export type ShapeKind = 'rectangle' | 'ellipse' | 'triangle' | 'line' | 'arrow';
 
 export interface ShapeOverlay extends BaseOverlay {
   type: 'shape';
   shape: ShapeKind;
   color: string;
+  /** When true on closed shapes (rectangle/ellipse/triangle), draws an outline instead of a fill. */
+  strokeOnly?: boolean;
 }
 
-export type Overlay = TextOverlay | ImageOverlay | ShapeOverlay;
+/** Normalized point in [0..1] relative to DrawOverlay's bounding box (x, y, width, height). */
+export interface NormalizedPoint {
+  x: number;
+  y: number;
+}
+
+export interface DrawOverlay extends BaseOverlay {
+  type: 'draw';
+  points: NormalizedPoint[];
+  color: string;
+  strokeWidth: number;
+  opacity: number;
+}
+
+export type Overlay = TextOverlay | ImageOverlay | ShapeOverlay | DrawOverlay;
 
 /**
  * A partial update that may carry fields from any overlay kind (fontSize,
- * color, shape, src, ...). Using an intersection of partials (rather than
- * `Partial<Overlay>`, whose keys would collapse to only the fields every
- * overlay kind shares) keeps these patches type-checked under `tsc -b`.
+ * color, shape, src, points, ...). Using an intersection of partials keeps
+ * these patches type-checked under `tsc -b`.
  */
-export type OverlayPatch = Partial<TextOverlay> & Partial<ImageOverlay> & Partial<ShapeOverlay>;
+export type OverlayPatch = Partial<TextOverlay> & Partial<ImageOverlay> & Partial<ShapeOverlay> & Partial<DrawOverlay>;
 
 export interface EditorPage {
   id: string;
@@ -56,7 +79,7 @@ export interface EditorPage {
   overlays: Overlay[];
 }
 
-export type ToolId = 'select' | 'text' | 'image' | 'shape';
+export type ToolId = 'select' | 'text' | 'image' | 'shape' | 'draw' | 'highlight';
 
 export interface PagePoint {
   x: number;

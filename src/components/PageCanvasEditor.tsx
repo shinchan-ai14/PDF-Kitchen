@@ -1,19 +1,44 @@
 // The big editable canvas for one PDF page: background raster + draggable,
-// resizable text/image/shape overlays. All overlay geometry is stored in
-// the page's raster pixel space; this component converts to/from on-screen
+// resizable text/image/shape/drawing overlays. All overlay geometry is stored
+// in the page's raster pixel space; this component converts to/from on-screen
 // percentages so it stays responsive at any viewport width.
 import { useEffect, useRef, useState } from 'react';
-import type { EditorPage, Overlay, OverlayPatch, PageRect, ShapeKind, ToolId } from '../types/editor';
+import type {
+  DrawOverlay,
+  EditorPage,
+  NormalizedPoint,
+  Overlay,
+  OverlayPatch,
+  PagePoint,
+  PageRect,
+  ShapeKind,
+  ToolId,
+} from '../types/editor';
 import { type Handle, ResizeHandles } from './ResizeHandles';
 import { ShapeVisual } from './ShapeVisual';
 import { sanitizeOverlayRect } from '../lib/validation';
-import { measureTextBox, TEXT_FONT_FAMILY, TEXT_LINE_HEIGHT } from '../lib/measureText';
+import { FONT_FAMILY_CSS, measureTextBox, TEXT_LINE_HEIGHT } from '../lib/measureText';
+
+export interface NewStrokePayload {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  points: NormalizedPoint[];
+  color: string;
+  strokeWidth: number;
+  opacity: number;
+}
 
 interface PageCanvasEditorProps {
   page: EditorPage;
   tool: ToolId;
   shapeKind: ShapeKind;
   shapeColor: string;
+  shapeStrokeOnly: boolean;
+  brushColor: string;
+  brushSize: number;
+  brushOpacity: number;
   selectedOverlayId: string | null;
   editingOverlayId: string | null;
   onSelectOverlay: (id: string | null) => void;
@@ -22,6 +47,7 @@ interface PageCanvasEditorProps {
   onAddTextAt: (x: number, y: number) => void;
   onRequestImageAt: (x: number, y: number) => void;
   onAddShape: (rect: PageRect) => void;
+  onAddStroke: (stroke: NewStrokePayload) => void;
   onUpdateOverlay: (id: string, patch: OverlayPatch, options?: { skipHistory?: boolean }) => void;
   onRecordHistory: () => void;
   onDeleteOverlay: (id: string) => void;
@@ -37,12 +63,68 @@ const TOOL_INSTRUCTIONS: Record<ToolId, string> = {
   text: 'Add text tool. Click the page, or press Enter while the page is focused, to add a text box.',
   image: 'Add photo tool. Click the page, or press Enter while the page is focused, to choose a photo.',
   shape: 'Add shape tool. Drag on the page to draw a shape, or press Enter while the page is focused to add one in the middle.',
+  draw: 'Draw tool. Drag on the page to draw freehand.',
+  highlight: 'Highlight tool. Drag across the page to highlight content.',
 };
 
 function describeOverlay(overlay: Overlay): string {
   if (overlay.type === 'text') return `Text box: ${overlay.text.trim() || 'empty'}`;
   if (overlay.type === 'image') return 'Photo';
+  if (overlay.type === 'draw') return overlay.opacity < 0.8 ? 'Highlight stroke' : 'Drawing';
   return `${overlay.shape.charAt(0).toUpperCase()}${overlay.shape.slice(1)} shape`;
+}
+
+function safeReleaseCapture(target: Element, pointerId: number): void {
+  try {
+    if (target.hasPointerCapture(pointerId)) {
+      target.releasePointerCapture(pointerId);
+    }
+  } catch {
+    // Some mobile browsers auto-release capture before pointercancel fires.
+  }
+}
+
+function StrokeSvg({
+  points,
+  width,
+  height,
+  color,
+  strokeWidth,
+  opacity,
+}: {
+  points: NormalizedPoint[];
+  width: number;
+  height: number;
+  color: string;
+  strokeWidth: number;
+  opacity: number;
+}) {
+  if (points.length === 0) return null;
+  const safeW = Math.max(1, width);
+  const safeH = Math.max(1, height);
+
+  if (points.length === 1) {
+    const p = points[0];
+    return (
+      <svg width="100%" height="100%" viewBox={`0 0 ${safeW} ${safeH}`} style={{ display: 'block', opacity, overflow: 'visible' }}>
+        <circle cx={p.x * safeW} cy={p.y * safeH} r={Math.max(0.5, strokeWidth / 2)} fill={color} />
+      </svg>
+    );
+  }
+
+  const pts = points.map((p) => `${p.x * safeW},${p.y * safeH}`).join(' ');
+  return (
+    <svg width="100%" height="100%" viewBox={`0 0 ${safeW} ${safeH}`} style={{ display: 'block', opacity, overflow: 'visible' }}>
+      <polyline
+        points={pts}
+        fill="none"
+        stroke={color}
+        strokeWidth={Math.max(1, strokeWidth)}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 export function PageCanvasEditor({
@@ -50,6 +132,10 @@ export function PageCanvasEditor({
   tool,
   shapeKind,
   shapeColor,
+  shapeStrokeOnly,
+  brushColor,
+  brushSize,
+  brushOpacity,
   selectedOverlayId,
   editingOverlayId,
   onSelectOverlay,
@@ -58,6 +144,7 @@ export function PageCanvasEditor({
   onAddTextAt,
   onRequestImageAt,
   onAddShape,
+  onAddStroke,
   onUpdateOverlay,
   onRecordHistory,
   onDeleteOverlay,
@@ -65,6 +152,7 @@ export function PageCanvasEditor({
 }: PageCanvasEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [draftRect, setDraftRect] = useState<PageRect | null>(null);
+  const [draftStroke, setDraftStroke] = useState<PagePoint[] | null>(null);
   const [displayScale, setDisplayScale] = useState(1);
 
   useEffect(() => {
@@ -77,20 +165,20 @@ export function PageCanvasEditor({
     return () => observer.disconnect();
   }, [page.rasterWidth]);
 
-  function toPagePoint(clientX: number, clientY: number) {
+  function toPagePoint(clientX: number, clientY: number): PagePoint {
     const container = containerRef.current;
     if (!container) return { x: 0, y: 0 };
     const rect = container.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return { x: 0, y: 0 };
     const scaleX = page.rasterWidth / rect.width;
     const scaleY = page.rasterHeight / rect.height;
-    return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+    return {
+      x: Math.min(Math.max(0, (clientX - rect.left) * scaleX), page.rasterWidth),
+      y: Math.min(Math.max(0, (clientY - rect.top) * scaleY), page.rasterHeight),
+    };
   }
 
   function handleContainerClick(e: React.MouseEvent<HTMLDivElement>) {
-    // Only react when the background itself was clicked, never when the click
-    // bubbled up from an overlay — so an overlay only deselects when the user
-    // actually clicks elsewhere, not as a side effect of selecting it.
     const clickedBackground = e.target === e.currentTarget;
     if (tool === 'select') {
       if (clickedBackground) onSelectOverlay(null);
@@ -103,12 +191,9 @@ export function PageCanvasEditor({
   }
 
   function handleContainerKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
-    // Only react to keys landing on the canvas background itself — an
-    // overlay that has focus handles its own keyboard shortcuts below, and
-    // this must not double-handle those as they bubble up.
     if (e.target !== e.currentTarget) return;
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (tool === 'select') return;
+    if (tool === 'select' || tool === 'draw' || tool === 'highlight') return;
     e.preventDefault();
     const center = { x: page.rasterWidth / 2, y: page.rasterHeight / 2 };
     if (tool === 'text') {
@@ -124,16 +209,76 @@ export function PageCanvasEditor({
   }
 
   function handleContainerPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (tool === 'draw' || tool === 'highlight') {
+      const container = e.currentTarget;
+      container.setPointerCapture(e.pointerId);
+      const start = toPagePoint(e.clientX, e.clientY);
+      const livePoints: PagePoint[] = [start];
+      setDraftStroke([start]);
+      const color = brushColor;
+      const strokeWidth = brushSize;
+      const opacity = brushOpacity;
+
+      function onMove(ev: PointerEvent) {
+        const cur = toPagePoint(ev.clientX, ev.clientY);
+        const last = livePoints[livePoints.length - 1];
+        // Skip near-duplicate points so strokes stay smooth and lightweight.
+        if (Math.hypot(cur.x - last.x, cur.y - last.y) < 1.5) return;
+        livePoints.push(cur);
+        setDraftStroke([...livePoints]);
+      }
+
+      function finalize() {
+        container.removeEventListener('pointermove', onMove);
+        container.removeEventListener('pointerup', onUp);
+        container.removeEventListener('pointercancel', onCancel);
+        safeReleaseCapture(container, e.pointerId);
+        setDraftStroke(null);
+      }
+
+      function onUp() {
+        finalize();
+        if (livePoints.length === 0) return;
+        let minX = livePoints[0].x;
+        let minY = livePoints[0].y;
+        let maxX = livePoints[0].x;
+        let maxY = livePoints[0].y;
+        for (const p of livePoints) {
+          if (p.x < minX) minX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y > maxY) maxY = p.y;
+        }
+        // Pad bounding box by half stroke width so round caps never clip.
+        const pad = strokeWidth / 2 + 2;
+        const x = Math.max(0, minX - pad);
+        const y = Math.max(0, minY - pad);
+        const right = Math.min(page.rasterWidth, maxX + pad);
+        const bottom = Math.min(page.rasterHeight, maxY + pad);
+        const width = Math.max(MIN_SIZE, right - x);
+        const height = Math.max(MIN_SIZE, bottom - y);
+        const normalized: NormalizedPoint[] = livePoints.map((p) => ({
+          x: (p.x - x) / width,
+          y: (p.y - y) / height,
+        }));
+        onAddStroke({ x, y, width, height, points: normalized, color, strokeWidth, opacity });
+      }
+
+      function onCancel() {
+        finalize();
+      }
+
+      container.addEventListener('pointermove', onMove);
+      container.addEventListener('pointerup', onUp);
+      container.addEventListener('pointercancel', onCancel);
+      return;
+    }
+
     if (tool !== 'shape') return;
     const container = e.currentTarget;
     container.setPointerCapture(e.pointerId);
     const start = toPagePoint(e.clientX, e.clientY);
     const initialRect: PageRect = { x: start.x, y: start.y, width: 0, height: 0 };
-    // Track the in-progress rectangle in a ref, not just in state: calling
-    // onAddShape from inside a setState updater runs it twice under React 18
-    // Strict Mode (which double-invokes updater functions in development),
-    // silently creating two shapes per drag. Reading the ref in onUp keeps
-    // the "add the shape" side effect completely separate from state.
     const liveRectRef = { current: initialRect as PageRect | null };
     setDraftRect(initialRect);
 
@@ -152,7 +297,7 @@ export function PageCanvasEditor({
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('pointerup', onUp);
       container.removeEventListener('pointercancel', onCancel);
-      container.releasePointerCapture(e.pointerId);
+      safeReleaseCapture(container, e.pointerId);
       const finalRect = liveRectRef.current;
       liveRectRef.current = null;
       setDraftRect(null);
@@ -162,7 +307,7 @@ export function PageCanvasEditor({
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('pointerup', onUp);
       container.removeEventListener('pointercancel', onCancel);
-      container.releasePointerCapture(e.pointerId);
+      safeReleaseCapture(container, e.pointerId);
       liveRectRef.current = null;
       setDraftRect(null);
     }
@@ -198,13 +343,15 @@ export function PageCanvasEditor({
     function onMove(ev: PointerEvent) {
       const scale = getScale();
       if (!scale) return;
+      const dx = (ev.clientX - startClientX) * scale.scaleX;
+      const dy = (ev.clientY - startClientY) * scale.scaleY;
+      // Ignore tiny accidental jitter on touch taps so tapping text opens the editor cleanly.
+      if (!moved && Math.hypot(dx, dy) < 2) return;
       if (!historyRecorded) {
         onRecordHistory();
         historyRecorded = true;
       }
       moved = true;
-      const dx = (ev.clientX - startClientX) * scale.scaleX;
-      const dy = (ev.clientY - startClientY) * scale.scaleY;
       const clamped = sanitizeOverlayRect(
         startX + dx,
         startY + dy,
@@ -219,9 +366,8 @@ export function PageCanvasEditor({
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerup', onUp);
       target.removeEventListener('pointercancel', onCancel);
-      target.releasePointerCapture(e.pointerId);
+      safeReleaseCapture(target, e.pointerId);
       if (!moved && overlay.type === 'text') {
-        // A plain click (no drag) on a text box starts editing it.
         onStartEditingText(overlay.id);
       }
     }
@@ -229,7 +375,7 @@ export function PageCanvasEditor({
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerup', onUp);
       target.removeEventListener('pointercancel', onCancel);
-      target.releasePointerCapture(e.pointerId);
+      safeReleaseCapture(target, e.pointerId);
     }
     target.addEventListener('pointermove', onMove);
     target.addEventListener('pointerup', onUp);
@@ -237,9 +383,6 @@ export function PageCanvasEditor({
   }
 
   function handleOverlayKeyDown(e: React.KeyboardEvent<HTMLDivElement>, overlay: Overlay) {
-    // Ignore keys coming from inside an active text editor (or any child element)
-    // so Backspace, Delete, Enter, and arrow keys edit text instead of deleting
-    // or moving the overlay.
     if (editingOverlayId === overlay.id || e.target !== e.currentTarget) return;
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
@@ -272,6 +415,7 @@ export function PageCanvasEditor({
     const startClientY = e.clientY;
     const start = { x: overlay.x, y: overlay.y, width: overlay.width, height: overlay.height };
     const startFontSize = overlay.type === 'text' ? overlay.fontSize : null;
+    const startStrokeWidth = overlay.type === 'draw' ? overlay.strokeWidth : null;
     let historyRecorded = false;
 
     function getScale() {
@@ -311,8 +455,6 @@ export function PageCanvasEditor({
         newHeight = Math.max(MIN_SIZE, start.height - dy);
       }
 
-      // Photos keep their original aspect ratio while resizing so they never
-      // come out stretched or squashed — the dominant drag axis wins.
       if (overlay.type === 'image' && start.height > 0 && start.width > 0) {
         const aspect = start.width / start.height;
         const growth = Math.max(newWidth / start.width, newHeight / start.height);
@@ -333,12 +475,16 @@ export function PageCanvasEditor({
 
       const clamped = sanitizeOverlayRect(newX, newY, newWidth, newHeight, page.rasterWidth, page.rasterHeight);
 
-      // Text visibly grows/shrinks with its box, with no artificial min/max font cap.
       if (overlay.type === 'text' && startFontSize !== null && start.height > 0) {
         const fontScale = clamped.height / start.height;
         const candidate = startFontSize * fontScale;
         const nextFontSize = Number.isFinite(candidate) && candidate > 0 ? candidate : startFontSize;
         onUpdateOverlay(overlay.id, { ...clamped, fontSize: nextFontSize }, { skipHistory: true });
+        return;
+      }
+      if (overlay.type === 'draw' && startStrokeWidth !== null && start.width > 0 && start.height > 0) {
+        const strokeScale = (clamped.width / start.width + clamped.height / start.height) / 2;
+        onUpdateOverlay(overlay.id, { ...clamped, strokeWidth: Math.max(1, startStrokeWidth * strokeScale) }, { skipHistory: true });
         return;
       }
       onUpdateOverlay(overlay.id, clamped, { skipHistory: true });
@@ -347,20 +493,26 @@ export function PageCanvasEditor({
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerup', onUp);
       target.removeEventListener('pointercancel', onCancel);
-      target.releasePointerCapture(e.pointerId);
+      safeReleaseCapture(target, e.pointerId);
     }
     function onCancel() {
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerup', onUp);
       target.removeEventListener('pointercancel', onCancel);
-      target.releasePointerCapture(e.pointerId);
+      safeReleaseCapture(target, e.pointerId);
     }
     target.addEventListener('pointermove', onMove);
     target.addEventListener('pointerup', onUp);
     target.addEventListener('pointercancel', onCancel);
   }
 
-  const cursor = tool === 'select' ? 'default' : tool === 'shape' ? 'crosshair' : 'copy';
+  const isDrawingTool = tool === 'draw' || tool === 'highlight';
+  const cursor =
+    tool === 'select'
+      ? 'default'
+      : tool === 'shape' || isDrawingTool
+        ? 'crosshair'
+        : 'copy';
 
   return (
     <div
@@ -381,7 +533,7 @@ export function PageCanvasEditor({
         overflow: 'hidden',
         cursor,
         userSelect: 'none',
-        touchAction: tool === 'shape' ? 'none' : undefined,
+        touchAction: tool === 'shape' || isDrawingTool ? 'none' : undefined,
       }}
     >
       <img src={page.baseImage} alt={`Page ${page.pageNumber}`} draggable={false} style={{ width: '100%', height: '100%', display: 'block', pointerEvents: 'none' }} />
@@ -397,10 +549,11 @@ export function PageCanvasEditor({
           height: `${(overlay.height / page.rasterHeight) * 100}%`,
           outline: isSelected ? '1.5px solid var(--pk-primary)' : tool === 'select' ? '1px dashed transparent' : 'none',
           cursor: tool === 'select' ? 'move' : undefined,
+          pointerEvents: isDrawingTool ? 'none' : undefined,
           touchAction: tool === 'select' && editingOverlayId !== overlay.id ? 'none' : undefined,
         };
         const overlayA11yProps = {
-          tabIndex: 0,
+          tabIndex: isDrawingTool ? -1 : 0,
           role: 'group' as const,
           className: selectableClass,
           'aria-label': `${describeOverlay(overlay)}${isSelected ? ' (selected)' : ''}. Use arrow keys to move, Delete to remove.`,
@@ -419,11 +572,44 @@ export function PageCanvasEditor({
               }}
               style={positionStyle}
             >
-              <ShapeVisual shape={overlay.shape} color={overlay.color} />
+              <ShapeVisual
+                shape={overlay.shape}
+                color={overlay.color}
+                opacity={overlay.opacity ?? 1}
+                strokeOnly={overlay.strokeOnly}
+                width={overlay.width}
+                height={overlay.height}
+              />
               {isSelected && <ResizeHandles overlay={overlay} onResizeStart={handleResizePointerDown} onDelete={onDeleteOverlay} />}
             </div>
           );
         }
+
+        if (overlay.type === 'draw') {
+          const d: DrawOverlay = overlay;
+          return (
+            <div
+              key={d.id}
+              {...overlayA11yProps}
+              onPointerDown={(e) => handleOverlayPointerDown(e, d)}
+              onClick={(e) => {
+                if (tool === 'select') e.stopPropagation();
+              }}
+              style={positionStyle}
+            >
+              <StrokeSvg
+                points={d.points}
+                width={d.width}
+                height={d.height}
+                color={d.color}
+                strokeWidth={d.strokeWidth}
+                opacity={d.opacity}
+              />
+              {isSelected && <ResizeHandles overlay={d} onResizeStart={handleResizePointerDown} onDelete={onDeleteOverlay} />}
+            </div>
+          );
+        }
+
         if (overlay.type === 'image') {
           return (
             <div
@@ -435,11 +621,22 @@ export function PageCanvasEditor({
               }}
               style={positionStyle}
             >
-              <img src={overlay.src} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
+              <img
+                src={overlay.src}
+                alt=""
+                draggable={false}
+                style={{ width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none', opacity: overlay.opacity ?? 1 }}
+              />
               {isSelected && <ResizeHandles overlay={overlay} onResizeStart={handleResizePointerDown} onDelete={onDeleteOverlay} />}
             </div>
           );
         }
+
+        const fontFamily = FONT_FAMILY_CSS[overlay.fontFamily ?? 'sans'];
+        const fontStyle = overlay.fontStyle ?? 'normal';
+        const textDecoration = overlay.underline ? 'underline' : 'none';
+        const textOpacity = overlay.opacity ?? 1;
+
         return (
           <div
             key={overlay.id}
@@ -458,7 +655,10 @@ export function PageCanvasEditor({
                 defaultValue={overlay.text}
                 onChange={(e) => {
                   const maxWidth = Math.max(MIN_SIZE, page.rasterWidth - overlay.x);
-                  const size = measureTextBox(e.target.value, overlay.fontSize, overlay.fontWeight, maxWidth);
+                  const size = measureTextBox(e.target.value, overlay.fontSize, overlay.fontWeight, maxWidth, {
+                    fontStyle: overlay.fontStyle,
+                    fontFamily: overlay.fontFamily,
+                  });
                   onUpdateOverlay(overlay.id, { width: size.width, height: size.height }, { skipHistory: true });
                 }}
                 onBlur={(e) => {
@@ -475,12 +675,15 @@ export function PageCanvasEditor({
                   outline: '1.5px solid var(--pk-primary)',
                   resize: 'none',
                   overflow: 'hidden',
-                  background: 'rgba(255,255,255,0.9)',
+                  background: overlay.backgroundColor || 'rgba(255,255,255,0.9)',
                   color: overlay.color,
+                  opacity: textOpacity,
                   fontWeight: overlay.fontWeight,
+                  fontStyle,
+                  textDecoration,
                   fontSize: overlay.fontSize * displayScale,
                   textAlign: overlay.align,
-                  fontFamily: TEXT_FONT_FAMILY,
+                  fontFamily,
                   lineHeight: TEXT_LINE_HEIGHT,
                   padding: 0,
                   cursor: 'text',
@@ -491,11 +694,15 @@ export function PageCanvasEditor({
                 style={{
                   width: '100%',
                   height: '100%',
+                  backgroundColor: overlay.backgroundColor || 'transparent',
                   color: overlay.color,
+                  opacity: textOpacity,
                   fontWeight: overlay.fontWeight,
+                  fontStyle,
+                  textDecoration,
                   fontSize: overlay.fontSize * displayScale,
                   textAlign: overlay.align,
-                  fontFamily: TEXT_FONT_FAMILY,
+                  fontFamily,
                   whiteSpace: 'pre-wrap',
                   overflow: 'hidden',
                   lineHeight: TEXT_LINE_HEIGHT,
@@ -519,10 +726,46 @@ export function PageCanvasEditor({
             width: `${(draftRect.width / page.rasterWidth) * 100}%`,
             height: `${(draftRect.height / page.rasterHeight) * 100}%`,
             border: '1.5px dashed var(--pk-primary)',
+            pointerEvents: 'none',
           }}
         >
-          <ShapeVisual shape={shapeKind} color={shapeColor} opacity={0.75} />
+          <ShapeVisual
+            shape={shapeKind}
+            color={shapeColor}
+            opacity={0.75}
+            strokeOnly={shapeStrokeOnly}
+            width={draftRect.width}
+            height={draftRect.height}
+          />
         </div>
+      )}
+
+      {draftStroke && draftStroke.length > 0 && (
+        <svg
+          aria-hidden="true"
+          viewBox={`0 0 ${page.rasterWidth} ${page.rasterHeight}`}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            opacity: brushOpacity,
+          }}
+        >
+          {draftStroke.length === 1 ? (
+            <circle cx={draftStroke[0].x} cy={draftStroke[0].y} r={Math.max(0.5, brushSize / 2)} fill={brushColor} />
+          ) : (
+            <polyline
+              points={draftStroke.map((p) => `${p.x},${p.y}`).join(' ')}
+              fill="none"
+              stroke={brushColor}
+              strokeWidth={Math.max(1, brushSize)}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+        </svg>
       )}
     </div>
   );

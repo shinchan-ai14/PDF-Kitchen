@@ -1,7 +1,14 @@
 // Measures the exact raster-pixel bounding box for a text overlay so its
 // selection box, editing textarea, and PDF export all hug the text tightly.
+import type { FontFamilyKey } from '../types/editor';
 
-export const TEXT_FONT_FAMILY = 'Arial, Helvetica, sans-serif';
+export const FONT_FAMILY_CSS: Record<FontFamilyKey, string> = {
+  sans: 'Arial, Helvetica, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  mono: '"Courier New", Courier, monospace',
+};
+
+export const TEXT_FONT_FAMILY = FONT_FAMILY_CSS.sans;
 export const TEXT_LINE_HEIGHT = 1.3;
 const MIN_BOX_WIDTH = 16;
 
@@ -13,6 +20,15 @@ function getMeasureContext(): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas');
   measureCtx = canvas.getContext('2d');
   return measureCtx;
+}
+
+export function buildCanvasFont(
+  fontSize: number,
+  fontWeight: 'normal' | 'bold',
+  fontStyle: 'normal' | 'italic' = 'normal',
+  fontFamily: FontFamilyKey = 'sans',
+): string {
+  return `${fontStyle} ${fontWeight} ${fontSize}px ${FONT_FAMILY_CSS[fontFamily]}`;
 }
 
 /** Word-wrap a single paragraph the same way PDF export does. */
@@ -34,19 +50,28 @@ function wrapParagraph(ctx: CanvasRenderingContext2D, text: string, maxWidth: nu
   return lines;
 }
 
+export interface TextMeasureStyle {
+  fontStyle?: 'normal' | 'italic';
+  fontFamily?: FontFamilyKey;
+}
+
 /** Return the tight { width, height } in raster pixels for the given text style. */
 export function measureTextBox(
   text: string,
   fontSize: number,
   fontWeight: 'normal' | 'bold',
   maxWidth?: number,
+  style?: TextMeasureStyle,
 ): { width: number; height: number } {
   const safeFontSize = Number.isFinite(fontSize) && fontSize > 0 ? fontSize : 24;
+  const fontStyle = style?.fontStyle ?? 'normal';
+  const fontFamily = style?.fontFamily ?? 'sans';
   const lineHeight = safeFontSize * TEXT_LINE_HEIGHT;
   const paragraphs = text.split('\n');
   const ctx = getMeasureContext();
-  // Small horizontal cushion so sub-pixel rounding never wraps the last glyph.
-  const cushionX = Math.ceil(Math.max(4, safeFontSize * 0.12));
+  // Small horizontal cushion so sub-pixel rounding (or italic overhang) never wraps the last glyph.
+  const italicExtra = fontStyle === 'italic' ? safeFontSize * 0.14 : 0;
+  const cushionX = Math.ceil(Math.max(4, safeFontSize * 0.12 + italicExtra));
 
   if (!ctx) {
     const longest = Math.max(1, ...paragraphs.map((p) => p.length));
@@ -58,7 +83,7 @@ export function measureTextBox(
     };
   }
 
-  ctx.font = `${fontWeight} ${safeFontSize}px ${TEXT_FONT_FAMILY}`;
+  ctx.font = buildCanvasFont(safeFontSize, fontWeight, fontStyle, fontFamily);
   const rawLimit = maxWidth !== undefined ? Math.max(MIN_BOX_WIDTH, maxWidth - cushionX) : Infinity;
 
   let maxLineWidth = 0;
