@@ -583,3 +583,60 @@ body {
     animation-duration: 0.001ms !important;
   }
 }
+
+/* ---- Merge PDF & Photos (new, isolated from the other tools' CSS) --- */
+.pk-merge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pk-merge-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  cursor: grab;
+}
+
+.pk-merge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-end;
+  background-color: var(--pk-surface);
+  border: 1px solid var(--pk-border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--pk-shadow-sm);
+}
+
+@media (max-width: 768px) {
+  .pk-merge-page {
+    padding: 18px 12px max(28px, env(safe-area-inset-bottom)) !important;
+    gap: 16px !important;
+  }
+
+  .pk-merge-actions {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .pk-merge-actions > label {
+    flex: 1 1 120px;
+  }
+
+  .pk-merge-filename-label {
+    flex: 1 1 100% !important;
+  }
+
+  .pk-merge-create-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 13px 18px !important;
+  }
+
+  .pk-merge-row {
+    padding: 8px 10px;
+  }
+}

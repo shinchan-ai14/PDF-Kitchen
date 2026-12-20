@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { ImageToPdfTool } from './components/ImageToPdfTool';
 import { PdfEditorTool } from './components/PdfEditorTool';
+import { MergePdfTool } from './components/MergePdfTool';
 import { SunIcon, MoonIcon } from './components/icons';
 import { useTheme } from './context/ThemeContext';
 
-type Tab = 'build' | 'edit';
+type Tab = 'build' | 'edit' | 'merge';
 
 const TAB_LABELS: Record<Tab, string> = {
   build: 'Image to PDF',
   edit: 'Edit PDF',
+  merge: 'Merge PDF & Photos',
 };
 
 export const App = () => {
@@ -75,6 +77,7 @@ export const App = () => {
         >
           <TabButton id="build" label={TAB_LABELS.build} active={tab === 'build'} onClick={() => setTab('build')} />
           <TabButton id="edit" label={TAB_LABELS.edit} active={tab === 'edit'} onClick={() => setTab('edit')} />
+          <TabButton id="merge" label={TAB_LABELS.merge} active={tab === 'merge'} onClick={() => setTab('merge')} />
         </nav>
         <button
           type="button"
@@ -106,7 +109,7 @@ export const App = () => {
         tabIndex={-1}
         style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
-        {tab === 'build' ? <ImageToPdfTool /> : <PdfEditorTool />}
+        {tab === 'build' ? <ImageToPdfTool /> : tab === 'edit' ? <PdfEditorTool /> : <MergePdfTool />}
       </main>
     </div>
   );
